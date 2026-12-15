@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { STATIONS } from './stations.js';
 import { IB, startInfrabel, setUA, ibKey } from './infrabel.js';
 import { setupHinder, startHinder, hinder } from './hinder.js';
-import { setupBE, liveboard, vehicle, stiptheid, kmPalen, etcs, punten } from './be.js';
+import { setupBE, liveboard, vehicle, stiptheid, kmPalen, etcs, punten, beCat } from './be.js';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const PUB = existsSync(join(DIR, 'public', 'index.html')) ? join(DIR, 'public') : DIR;
@@ -212,7 +212,7 @@ function allTrains() {
     const a = trPos(t, t0); if (!a) continue;
     const b = trPos(t, t0 + 15000), p2 = b ? b.p : a.p, d = km(a.p, p2);
     const delay = a.g.rt ? Math.round((a.g.dep - a.g.sdep) / 60000) : null;
-    out.push({ id: t.id, lo: a.p[0], la: a.p[1], v: Math.round(d / 15 * 3600), b: d > 0.005 ? brg(a.p, p2) : null, name: t.name, cat: t.cat, cc: t.cc, delay, age: 0, est: 1, to: nl(a.g.to), rt: a.g.rt ? 1 : 0 });
+    out.push({ id: t.id, lo: a.p[0], la: a.p[1], v: Math.round(d / 15 * 3600), b: d > 0.005 ? brg(a.p, p2) : null, name: t.name, cat: beCat(t.name, t.cat), cc: t.cc, delay, age: 0, est: 1, to: nl(a.g.to), rt: a.g.rt ? 1 : 0 });
   }
   return out;
 }
@@ -311,7 +311,7 @@ async function detail(id) {
   const cur = a && a.g;
   const yd = ydTrain(L.displayName || L.routeShortName || (t && t.name) || '', stops);
   const alerts = alertsOf(legs.flatMap(l => [...(l.alerts || []), ...((l.intermediateStops || []).flatMap(p => p.alerts || [])), ...(l.from.alerts || []), ...(l.to.alerts || [])]));
-  return { alerts, yd, id, src: 'tr', gps: false, name: L.displayName || L.routeShortName || (t && t.name) || '', longName: L.routeLongName || '', headsign: nl(L.headsign || ''), agency: L.agencyName || '', cat: MODE[L.mode] || (t && t.cat) || 'oth', cc: t ? t.cc : '', lo: a ? a.p[0] : null, la: a ? a.p[1] : null, delay: cur && cur.rt ? Math.round((cur.dep - cur.sdep) / 60000) : null, rt: !!(cur && cur.rt), cancelled: !!L.cancelled, between: cur ? [nl(cur.from), nl(cur.to)] : null, stops, route: geo.length > 600 ? geo.filter((_, i) => i % Math.ceil(geo.length / 600) === 0) : geo };
+  return { alerts, yd, id, src: 'tr', gps: false, name: L.displayName || L.routeShortName || (t && t.name) || '', longName: L.routeLongName || '', headsign: nl(L.headsign || ''), agency: L.agencyName || '', cat: beCat(L.displayName || L.routeShortName || (t && t.name) || '', MODE[L.mode] || (t && t.cat)), cc: t ? t.cc : '', lo: a ? a.p[0] : null, la: a ? a.p[1] : null, delay: cur && cur.rt ? Math.round((cur.dep - cur.sdep) / 60000) : null, rt: !!(cur && cur.rt), cancelled: !!L.cancelled, between: cur ? [nl(cur.from), nl(cur.to)] : null, stops, route: geo.length > 600 ? geo.filter((_, i) => i % Math.ceil(geo.length / 600) === 0) : geo };
 }
 
 /* ---------- HTTP ---------- */

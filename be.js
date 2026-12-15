@@ -9,7 +9,17 @@ const iso = s => s ? new Date(+s * 1000).toISOString() : null;
 
 /* ---------- iRail: vertrek- en aankomstborden ---------- */
 // iRail vraagt om zuinig gebruik (max. enkele verzoeken per seconde) en een User-Agent met contact.
-const CAT = t => /^(ICE|TGV|EUR|THA|ECD|EST|TRN)/.test(t) ? 'hsr' : /^IC/.test(t) ? 'ld' : /^S\d*|^S$/.test(t) ? 'sub' : /^(L|P)$/.test(t) ? 'reg' : /^EXT/.test(t) ? 'oth' : 'reg';
+// Soort trein uit het treinnummer: internationaal, IC, L/S, goederen, Infrabel
+export function beCat(name, mode) {
+  const n = String(name || '').toUpperCase().trim();
+  if (/^(ICE|EST|EUR|EUROSTAR|TGV|THA|THALYS|ECD|ECC|EC|EN|NJ|IZY|OUIGO|TRN|INT)\b/.test(n)) return 'int';
+  if (/^IC\s?\d|^IC$|^IC\b/.test(n)) return 'ic';
+  if (/^(L|P|S\d*|RE\d*|RB\d*|R\d*|EXP)\b/.test(n)) return 'ls';
+  if (/GOED|FRET|CARGO|^E\s?\d{5}/.test(n)) return 'cargo';
+  if (/INFRABEL|WERK|DIENST|^Z\s?\d/.test(n)) return 'infra';
+  return { hsr: 'int', ld: 'ic', reg: 'ls', sub: 'ls', night: 'int', cargo: 'cargo' }[mode] || 'oth';
+}
+const CAT = t => beCat(t);
 const BOARD = new Map();
 let last = 0;
 async function irail(path) {
