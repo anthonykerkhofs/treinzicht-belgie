@@ -301,6 +301,8 @@ async function detail(id) {
   }
   const t0 = now();
   for (const s of stops) s.passed = Date.parse(s.dep || s.arr) < t0;
+  // Trams: de bron geeft soms de hele dagdienst van het voertuig; toon enkel het stuk rond nu
+  if (stops.length > 80) { const keep = stops.filter(s => { const x = Date.parse(s.dep || s.arr || s.sdep || s.sarr); return x > t0 - 20 * 60000 && x < t0 + 75 * 60000; }); if (keep.length >= 2) stops.splice(0, stops.length, ...keep); }
   const geo = L.legGeometry ? decode(L.legGeometry.points, L.legGeometry.precision || 6) : [];
   const a = t ? trPos(t, t0) : null;
   const cur = a && a.g;
