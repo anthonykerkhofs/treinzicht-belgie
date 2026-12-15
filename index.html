@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treinzicht België — live treinen</title>
+<meta name="claude:search" content="Live kaart van treinen in Europa met duidelijke landsgrenzen. Finse treinen met echte GPS, andere landen met posities berekend uit dienstregeling en realtime vertraging. Klik op een trein voor de dienstregeling, vertraging en meldingen, op een station voor vertrektijden, en bekijk storingen en geplande werken op de kaart. Een treinradar in de stijl van een verkeersleidingspost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#cde3ea,#062631);--land:light-dark(#f4f6f1,#133c47);--coast:light-dark(#8fb3bf,#2b5c6b);--grat:light-dark(#bcd6de,#0c3240);--bg:light-dark(#fff,#08303c);--bg2:light-dark(#edf4f6,#0d3a48);--ink:light-dark(#0a2530,#e6f2f4);--mut:light-dark(#4b6974,#93b5bf);--line:light-dark(#d4e2e7,#1d4c5c);--acc:light-dark(#d4381a,#ff6b4a);
+--t-con:light-dark(#1f72c4,#5cb8ff);--t-tnk:light-dark(#c4263b,#ff5f73);--t-blk:light-dark(#93700f,#e0bb5c);--t-gas:light-dark(#6a4fd0,#b49bff);--t-pax:light-dark(#bd3a8a,#ff8fcf);--t-ror:light-dark(#0e8571,#6fe0c8);--t-fsh:light-dark(#587a1c,#a9cf63);--t-yac:light-dark(#38505b,#f2f7f8);--t-tug:light-dark(#7a6656,#c9b19b);--t-unk:light-dark(#8a979c,#6f8790)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:relative;z-index:6;display:flex;align-items:center;gap:14px;height:60px;padding:0 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.brand h1{font-size:27px}.brand small{display:block;color:var(--mut);font-size:13px;line-height:1.1}
+.srch{position:relative;flex:1;max-width:560px;margin-inline:auto}
+.srch input{width:100%;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--bg2);padding:0 12px 0 40px;font-size:16px}
+.srch>svg{position:absolute;left:12px;top:12px;color:var(--mut)}
+#res{position:absolute;top:48px;left:0;right:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0005;max-height:62vh;overflow:auto;display:none;padding:6px}
+#res.on{display:block}
+#res button{display:flex;width:100%;align-items:center;gap:10px;min-height:46px;padding:6px 10px;border:0;background:none;border-radius:8px;text-align:start}
+#res button:hover,#res button.hi{background:var(--bg2)}
+#res em{font-style:normal;color:var(--mut);font-size:13px;margin-inline-start:auto;white-space:nowrap}
+#res h3{font:600 13px Barlow,sans-serif;color:var(--mut);padding:8px 10px 2px}
+.badge{flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:99px;background:var(--bg2);font-size:14px;font-weight:600}
+.badge i{width:9px;height:9px;border-radius:50%;background:var(--acc);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(max-width:720px){.brand div,.badge span{display:none}header{gap:10px;padding:0 10px}}
+</style>
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="var(--acc)"/><rect x="10" y="7.5" width="14" height="15" rx="3.5" fill="#fff"/><rect x="12.5" y="10" width="9" height="5" rx="1" fill="var(--acc)"/><circle cx="13.5" cy="19" r="1.3" fill="var(--acc)"/><circle cx="20.5" cy="19" r="1.3" fill="var(--acc)"/><path d="M12 24l-2 3.5M22 24l2 3.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    <div><h1>Treinzicht België</h1><small>Live op het Belgische spoor</small></div>
+  </div>
+  <div class="srch">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="q" type="search" placeholder="Zoek trein, bestemming of station" autocomplete="off" aria-label="Zoeken">
+    <div id="res" role="listbox"></div>
+  </div>
+  <div class="badge" id="badge" aria-live="polite"></div>
+</header>
+
+<style>
+main{position:relative;height:calc(100% - 60px)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#map:active{cursor:grabbing}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-weight:600;pointer-events:none}
+#tip{position:absolute;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:8px;font-size:14px;line-height:1.3;display:none;white-space:nowrap;transform:translate(12px,-50%)}
+#tip small{display:block;opacity:.75;font-size:13px}
+#chips{position:absolute;z-index:3;top:12px;left:410px;right:12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:500;box-shadow:0 2px 10px #0002}
+.chip i{width:11px;height:11px;border-radius:3px;flex:none}
+.cdet{border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}.cdet>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font:600 18px/1.2 'Barlow Condensed',sans-serif;color:var(--ink)}.cdet>summary::-webkit-details-marker{display:none}.cdet>summary::after{content:'';margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .15s}.cdet[open]>summary::after{transform:rotate(-135deg)}.cdet>summary .cnt{display:flex;gap:6px;font:600 13px Barlow,sans-serif}.cdet>summary .cnt span{padding:2px 8px;border-radius:99px;color:#fff}.cdet .cb{padding:0 10px 10px}
+#attr{position:absolute;right:76px;bottom:6px;font-size:11px;color:var(--mut);background:color-mix(in srgb,var(--bg) 75%,transparent);padding:2px 6px;border-radius:6px;pointer-events:auto;z-index:4}#attr a{color:inherit}
+.chip[aria-pressed=false]{color:var(--mut)}.chip[aria-pressed=false] i{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--mut)}
+.chip.f{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.chip.f b{background:var(--acc);color:#fff;border-radius:99px;padding:0 7px;font-size:13px}
+.ctl{position:absolute;z-index:3;display:flex;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:4px;box-shadow:0 4px 18px #0003;align-items:center}
+.ctl button{min-width:42px;height:42px;border:0;border-radius:9px;background:none;font-weight:600;display:grid;place-items:center}
+.ctl button:hover{background:var(--bg2)}
+.ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#time{left:410px;bottom:14px}#zc{right:14px;bottom:14px;flex-direction:column}
+#clk{padding:0 12px 0 4px;font-size:14px;color:var(--mut);white-space:nowrap}
+.pop{position:absolute;z-index:7;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0005;padding:16px;width:300px;display:none}
+.pop.on{display:block}
+.pop label{display:block;font-size:14px;font-weight:600;margin:0 0 12px}
+.pop select,.pop input[type=range]{display:block;width:100%;margin-top:5px}
+.pop select{height:42px;border-radius:9px;border:1px solid var(--line);background:var(--bg2);padding:0 8px;font-size:16px}
+.pop input[type=range]{accent-color:var(--acc);height:28px}
+.pop .row{display:flex;gap:8px;margin-top:6px}
+.btn{height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}
+.chk{display:flex!important;align-items:center;gap:10px;min-height:40px;margin:0!important}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#fpop{top:60px;left:410px}#lpop{right:72px;bottom:14px;width:240px}
+#toast{position:absolute;z-index:8;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#toast div{background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:11px;box-shadow:0 8px 28px #0005;font-weight:500;animation:tin .3s}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+@media(max-width:899px){#attr{right:auto;left:8px;bottom:auto;top:112px;font-size:10px}#chips{left:8px;right:8px;top:8px}#time{left:8px;top:60px;bottom:auto}#zc{right:8px;top:60px;bottom:auto}#clk{font-size:13px;white-space:normal;max-width:160px;line-height:1.2}#fpop{top:60px;left:8px;right:8px;width:auto}#lpop{right:66px;top:60px;bottom:auto}}
+</style>
+<main id="main">
+  <canvas id="map" aria-label="Kaart met treinen"></canvas>
+  <div id="load">Kaart laden…</div>
+  <div id="tip"></div>
+  <div id="chips"></div>
+  <div id="fpop" class="pop" role="dialog" aria-label="Filters">
+    <label>Status<select id="fStat"><option value="all">Alle treinen</option><option value="ok">Rijdend, op tijd</option><option value="late">5 min of meer vertraging</option><option value="stop">Stilstaand</option></select></label>
+    <label style="display:none">Land<select id="fFlag"></select></label>
+    
+    <label>Minimale snelheid: <span id="fSpV">0</span> km/u<input id="fSp" type="range" min="0" max="300" step="10" value="0"></label>
+    <div class="row"><button class="btn" id="fReset">Wissen</button><button class="btn pri" id="fClose">Klaar</button></div>
+  </div>
+  <div id="lpop" class="pop" role="dialog" aria-label="Kaartlagen">
+    <label class="chk"><input type="checkbox" id="lPorts" checked>Stations en stopplaatsen</label>
+    <label class="chk"><input type="checkbox" id="lOrm" checked>Spoornet Europa (OpenRailwayMap)</label>
+    <label class="chk"><input type="checkbox" id="lHin" checked>Storingen en werken</label>
+    <label class="chk"><input type="checkbox" id="lTcr">Werken lange termijn (Infrabel)</label>
+    <label class="chk"><input type="checkbox" id="lLines" checked>Lijnnummers (Infrabel)</label>
+    <label class="chk"><input type="checkbox" id="lKm">Kilometerpalen</label>
+    <label class="chk"><input type="checkbox" id="lEtcs">ETCS en TVM per spoor</label>
+    <label class="chk"><input type="checkbox" id="lPunt">Technische punten (vertakkingen, blokseinen, …)</label>
+    <label class="chk"><input type="checkbox" id="lOw">Overwegen</label>
+    <label class="chk"><input type="checkbox" id="lClus">Groeperen bij uitzoomen</label>
+    <label class="chk"><input type="checkbox" id="lGrat" checked>Lengte- en breedtegraden</label>
+  </div>
+  <div id="attr">Spoornet: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, stijl <a href="http://www.openrailwaymap.org/" target="_blank" rel="noopener">OpenRailwayMap</a> (CC BY-SA 2.0)</div>
+  <div id="time" class="ctl" aria-label="Status">
+    <button id="rf" aria-label="Nu vernieuwen"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16 3v4h-4"/></svg></button>
+    <span id="clk"></span>
+  </div>
+  <div id="zc" class="ctl">
+    <button id="zin" aria-label="Inzoomen"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.4"><path d="M9 3v12M3 9h12"/></svg></button>
+    <button id="zout" aria-label="Uitzoomen"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.4"><path d="M3 9h12"/></svg></button>
+    <button id="zw" aria-label="Hele wereld"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="8"/><path d="M2 10h16M10 2c3 3 3 13 0 16M10 2c-3 3-3 13 0 16"/></svg></button>
+    <button id="zl" aria-label="Kaartlagen"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3 8 4-8 4-8-4z"/><path d="m2 11 8 4 8-4"/></svg></button>
+  </div>
+  <div id="toast" aria-live="polite"></div>
+
+<style>
+#panel{position:absolute;z-index:4;left:12px;top:12px;bottom:12px;width:386px;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 40px #0003;display:flex;flex-direction:column;overflow:hidden}
+.handle{display:none}
+.tabs{display:flex;padding:4px 8px 0;border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1 1 auto;height:46px;border:0;background:none;border-bottom:3px solid transparent;font-weight:600;color:var(--mut);font-size:15px;padding:0 6px;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.tabs b{font-size:13px;background:var(--bg2);border-radius:99px;padding:1px 7px;margin-inline-start:4px}
+#pc{flex:1;overflow:auto;padding:18px 18px 28px;overscroll-behavior:contain}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.kp div{background:var(--bg2);border-radius:12px;padding:12px 14px}
+.kp b{display:block;font:600 34px/1 'Barlow Condensed',sans-serif}
+.kp span{font-size:14px;color:var(--mut)}
+.kp div:first-child b{color:var(--acc)}
+h2{font-size:24px;margin:0 0 10px}
+h3.s{font:600 15px Barlow,sans-serif;margin:22px 0 8px;color:var(--mut)}
+.bars{display:grid;gap:2px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;border:0;background:none;padding:7px 8px;border-radius:9px;text-align:start;font-size:15px}
+.bar:hover{background:var(--bg2)}
+.bar .l{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bar .l i{width:10px;height:10px;border-radius:3px;flex:none}
+.bar .n{font-weight:600}
+.bar .k{grid-column:1/-1;height:6px;border-radius:3px;background:var(--bg2);overflow:hidden}
+.bar .k span{display:block;height:100%;border-radius:3px;background:var(--mut)}
+.bar.off{opacity:.45}
+.note{font-size:13px;color:var(--mut);margin-top:22px}
+.inp{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px;margin-bottom:12px}
+.empty{color:var(--mut);padding:24px 4px;text-align:center}
+@media(max-width:899px){
+#panel{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--sh,44%);border-radius:18px 18px 0 0;border-bottom:0;transition:height .25s ease}
+.handle{display:block;flex:none;width:100%;height:30px;border:0;background:none}.handle::before{content:'';display:block;width:46px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 0}
+.tabs{padding-top:0}}
+</style>
+<style>
+.dtop{display:flex;align-items:center;gap:6px;margin:-6px -6px 12px}
+.ib{width:42px;height:42px;border:0;border-radius:10px;background:none;display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--bg2)}
+.ib.on{color:var(--acc)}
+.dtop .sp{flex:1}
+.tt{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;padding:3px 10px 3px 8px;border-radius:99px;background:var(--bg2)}
+.tt i{width:10px;height:10px;border-radius:3px}
+.dn{font-size:32px;margin:8px 0 4px;overflow-wrap:anywhere}
+.dsub{color:var(--mut);font-size:15px}
+.rt{background:var(--bg2);border-radius:14px;padding:14px;margin:16px 0}
+.rt .ab{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:start}
+.rt .ab>div:last-child{text-align:end}
+.rt small{display:block;color:var(--mut);font-size:13px}
+.rt b{display:block;font:600 21px/1.1 'Barlow Condensed',sans-serif}
+.rt button.pl{border:0;background:none;padding:0;text-align:inherit}
+.rt button.pl:hover b{color:var(--acc)}
+.pg{height:8px;border-radius:4px;background:var(--line);margin:14px 0 8px;position:relative}
+.pg span{display:block;height:100%;border-radius:4px;background:var(--acc)}
+.pg i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--acc);border:3px solid var(--bg2);transform:translate(-50%,-50%)}
+.rt .meta{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.live{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.live div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.live b{display:block;font:600 26px/1 'Barlow Condensed',sans-serif}
+.live span{font-size:13px;color:var(--mut)}
+dl.g{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0;margin:0;font-size:15px}
+dl.g dt,dl.g dd{padding:8px 0;border-bottom:1px solid var(--line);margin:0}
+dl.g dt{color:var(--mut);padding-inline-end:14px}
+dl.g dd{text-align:end;font-weight:500;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.lst{display:grid;gap:2px}
+.lst button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:48px;border:0;background:none;border-radius:9px;padding:6px 8px;text-align:start;font-size:15px}
+.lst button:hover{background:var(--bg2)}
+.lst i{width:10px;height:10px;border-radius:3px}
+.lst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lst small{display:block;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.lst em{font-style:normal;color:var(--mut);font-size:14px;text-align:end;white-space:nowrap}
+.stk{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg2);margin:6px 0 4px}
+.stk span{height:100%}
+.stops{position:relative;margin:4px 0 0}
+.stop{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:36px;position:relative;font-size:15px}
+.stop::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--line)}
+.stop:first-child::before{top:50%}.stop:last-child::before{bottom:50%}
+.stop .dot{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--acc);background:var(--bg);position:relative;justify-self:center}
+.stop.done{color:var(--mut)}.stop.done .dot{background:var(--mut);border-color:var(--mut)}
+.stop.next .dot{background:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 25%,transparent)}
+.stop.next .nm{font-weight:600}
+.stop small{color:var(--mut);font-size:13px}.stop .tm{font-variant-numeric:tabular-nums;text-align:end}
+</style>
+  <aside id="panel" aria-label="Informatiepaneel">
+    <button class="handle" id="hdl" aria-label="Paneel vergroten of verkleinen"></button>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="ov" aria-selected="true">Overzicht</button>
+      <button role="tab" data-tab="ports" aria-selected="false">Stations</button>
+      <button role="tab" data-tab="ib" aria-selected="false">Hinder<b id="hc" style="display:none;background:var(--acc);color:#fff"></b></button>
+      <button role="tab" data-tab="st" aria-selected="false">Stiptheid</button>
+      <button role="tab" data-tab="fol" aria-selected="false">Gevolgd<b id="fc">0</b></button>
+    </div>
+    <div id="pc"></div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('nl-BE'),fmt=n=>nf.format(n);
+const DN=new Intl.DisplayNames(['nl'],{type:'region'});
+const cn=cc=>{if(!cc)return'';try{return DN.of(cc)}catch(e){return cc}};
+const CAT={hsr:['Hogesnelheid','tnk'],ld:['Intercity','con'],night:['Nachttrein','gas'],reg:['Regionaal','ror'],sub:['Voorstad / S-Bahn','fsh'],cargo:['Goederen','blk'],oth:['Overig','unk']};
+const CK=Object.keys(CAT);
+const ago=s=>s<60?s+' s geleden':s<3600?Math.round(s/60)+' min geleden':Math.round(s/3600)+' u geleden';
+const hm=new Intl.DateTimeFormat('nl-BE',{hour:'2-digit',minute:'2-digit'});
+const tm=x=>x?hm.format(new Date(x)):'';
+const dl=(a,b)=>a&&b?Math.round((Date.parse(a)-Date.parse(b))/60000):0;
+const api=p=>fetch(p,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+const dtxt=d=>d==null?'':d>=1?`+${d} min`:d<=-1?`${d} min`:'op tijd';
+
+let selH=null;const HZT={disturbance:'Storing',planned:'Geplande werken',tcr:'Werken lange termijn (Infrabel)'};
+let V=new Map(),STS=[],PI={},STAT=null,conn='wait',lastOk=0,DET=null,PDET=null;
+function badge(){const b=$('#badge');const st=conn==='down'?['Geen verbinding','var(--mut)']:conn==='wait'?['Verbinden…','var(--mut)']:STAT&&STAT.uptime<120?['Live · laden','var(--acc)']:['Live','var(--acc)'];b.innerHTML=`<i style="background:${st[1]}"></i>${st[0]}<span>&nbsp;· spoor</span>`}
+
+/* ---------- Kaart ---------- */
+const proj=d3.geoMercator().scale(1000/(2*Math.PI)).translate([500,500]);
+const cv=$('#map'),ctx=cv.getContext('2d'),probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+let C={},W=0,H=0,dpr=1,tf=d3.zoomIdentity,land1=null,land5=null,sel=null,selP=null,hov=null,inView=0;
+const LAY={km:false,etcs:false,punt:false,orm:true,ports:true,clus:false,grat:true,lines:true,ow:false,hin:true,tcr:false};
+function colors(){const g=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};for(const v of['--sea','--land','--coast','--grat','--ink','--bg','--acc','--mut'])C[v.slice(2)]=g(v);for(const k of CK)C[k]=g('--t-'+CAT[k][1])}
+colors();new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
+const gp=d3.geoPath(proj);
+const grat=new Path2D(gp(d3.geoGraticule().step([5,5]).extentMajor([[-180,-80],[180,85]])()));
+const ext=[proj([0,84])[1],proj([0,-72])[1]];
+const zoom=d3.zoom().translateExtent([[0,ext[0]],[1000,ext[1]]]).on('zoom',e=>{tf=e.transform;$('#tip').style.display='none'}).on('end',()=>later(400));
+const zsel=d3.select(cv).call(zoom);
+const mob=()=>innerWidth<900;
+function inset(){return mob()?{l:0,t:56,r:0,b:$('#panel').offsetHeight}:{l:410,t:60,r:70,b:0}}
+function goTo(lon,lat,k,dur=900){const p=proj([lon,lat]),i=inset();const cx=i.l+(W-i.l-i.r)/2,cy=i.t+(H-i.t-i.b)/2,T=d3.zoomIdentity.translate(cx-k*p[0],cy-k*p[1]).scale(k);dur?zsel.transition().duration(dur).call(zoom.transform,T):zsel.call(zoom.transform,T)}
+function goBox(b,d){const a=proj([b[0],b[3]]),c=proj([b[2],b[1]]),i=inset();goTo((b[0]+b[2])/2,(b[1]+b[3])/2,Math.min((W-i.l-i.r)/(c[0]-a[0]),(H-i.t-i.b)/(c[1]-a[1]))*.95,d)}
+const START=[2.5,49.45,6.45,51.55];
+let first=true;
+new ResizeObserver(()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;zoom.scaleExtent([Math.min(W/1000,H/(ext[1]-ext[0]))*.9,1500]).extent([[0,0],[W,H]]);if(first&&W){first=false;goBox(START,0);later(50)}}).observe(cv);
+const ISO={'008':'AL','020':'AD','040':'AT','112':'BY','056':'BE','070':'BA','100':'BG','191':'HR','196':'CY','203':'CZ','208':'DK','233':'EE','246':'FI','250':'FR','276':'DE','300':'GR','348':'HU','352':'IS','372':'IE','380':'IT','428':'LV','438':'LI','440':'LT','442':'LU','470':'MT','498':'MD','492':'MC','499':'ME','528':'NL','807':'MK','578':'NO','616':'PL','620':'PT','642':'RO','643':'RU','674':'SM','688':'RS','703':'SK','705':'SI','724':'ES','752':'SE','756':'CH','792':'TR','804':'UA','826':'GB','336':'VA'};
+let BORD=null,CTRY=[];const CCC=new Map();
+fetch('countries-50m.json').then(r=>r.json()).then(t=>{BORD=new Path2D(gp(topojson.mesh(t,t.objects.countries,(a,b)=>a!==b)));CTRY=topojson.feature(t,t.objects.countries).features.filter(f=>ISO[f.id]||f.properties.name==='Kosovo').map(f=>({cc:ISO[f.id]||'XK',f,b:d3.geoBounds(f)}));CCC.clear()}).catch(()=>{});
+function ccAt(id,lo,la){if(CCC.has(id))return CCC.get(id);if(!CTRY.length)return'';let r='';for(const c of CTRY){const b=c.b;if(lo<b[0][0]||lo>b[1][0]||la<b[0][1]||la>b[1][1])continue;if(d3.geoContains(c.f,[lo,la])){r=c.cc;break}}CCC.set(id,r);return r}
+Promise.all(['land-110m.json','land-50m.json'].map((u,i)=>fetch(u).then(r=>r.json()).then(t=>{const p=new Path2D(gp(topojson.feature(t,t.objects.land)));if(i)land5=p;else{land1=p;const l=$('#load');if(l)l.remove()}}))).catch(()=>{const l=$('#load');if(l)l.textContent='Kaart kon niet laden'});
+
+/* gegist bestek: schuif de trein verder langs zijn richting tot de volgende update (max. 20 s) */
+function pos(v,t){if(v.v>3&&v.b!=null){const h=Math.min(t-v.t0,2e4)/3.6e6,d=v.v*h,r=v.b*Math.PI/180;return[v.lo+d*Math.sin(r)/(111.2*Math.cos(v.la*Math.PI/180)),v.la+d*Math.cos(r)/111.2]}return[v.lo,v.la]}
+function cap(x,y,b,sz){const r=b*Math.PI/180,sn=Math.sin(r),cs=Math.cos(r),l=sz*1.5,w=sz*.6;const P=[[-w,-l],[w,-l],[w,l],[-w,l]];ctx.moveTo(x+(P[0][0]*cs-P[0][1]*sn),y+(P[0][0]*sn+P[0][1]*cs));for(const [a,c] of P.slice(1))ctx.lineTo(x+(a*cs-c*sn),y+(a*sn+c*cs));ctx.closePath();ctx.moveTo(x+(-w*cs+l*sn),y+(-w*sn-l*cs));ctx.lineTo(x+(l*1.45*sn),y+(-l*1.45*cs));ctx.lineTo(x+(w*cs+l*sn),y+(w*sn-l*cs));ctx.closePath()}
+let clusters=[];
+const dk=()=>{const m=/(\d+)\D+(\d+)\D+(\d+)/.exec(C.bg||'');return m?(+m[1]+ +m[2]+ +m[3])<380:false};
+const TL=new Map();let tlN=0;
+function tile(z,x,y){const k=z+'/'+x+'/'+y;let e=TL.get(k);if(e){e.u=++tlN;return e.ok?e.img:null}if(TL.size>500){const a=[...TL.entries()].sort((p,q)=>p[1].u-q[1].u);for(let i=0;i<150;i++)TL.delete(a[i][0])}const img=new Image();e={img,ok:false,u:++tlN};img.onload=()=>e.ok=true;img.onerror=()=>e.bad=true;img.src='https://tiles.openrailwaymap.org/standard/'+k+'.png';TL.set(k,e);return null}
+function drawTiles(t){const zt=Math.max(2,Math.min(18,Math.round(Math.log2(1000*t.k/256)))),n=2**zt,s=1000/n;
+  const x0=Math.max(0,Math.floor(-t.x/t.k/s)),x1=Math.min(n-1,Math.floor((W-t.x)/t.k/s)),y0=Math.max(0,Math.floor(-t.y/t.k/s)),y1=Math.min(n-1,Math.floor((H-t.y)/t.k/s));
+  if((x1-x0+1)*(y1-y0+1)>80)return;ctx.globalAlpha=dk()?.8:.95;ctx.imageSmoothingEnabled=true;
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const im=tile(zt,x,y);if(im){ctx.drawImage(im,x*s,y*s,s+.3/t.k,s+.3/t.k);continue}
+    for(let d=1;d<=3&&zt-d>=2;d++){const pz=zt-d,f=2**d,px=x>>d,py=y>>d,e=TL.get(pz+'/'+px+'/'+py);if(e&&e.ok){const ps=1000/2**pz,sw=256/f;ctx.drawImage(e.img,(x-px*f)*sw,(y-py*f)*sw,sw,sw,x*s,y*s,s,s);break}}}
+  ctx.globalAlpha=1}
+function draw(){
+  const t=tf,z=t.k/1.4,T=Date.now();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.sea;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.k,t.k);
+  if(LAY.grat){ctx.strokeStyle=C.grat;ctx.lineWidth=1/t.k;ctx.stroke(grat)}
+  const lp=z>2.5&&land5?land5:land1;if(lp){ctx.fillStyle=C.land;ctx.fill(lp);ctx.strokeStyle=C.coast;ctx.lineWidth=.9/t.k;ctx.stroke(lp)}
+  if(BORD){ctx.strokeStyle=C.ink;ctx.globalAlpha=.55;ctx.lineWidth=(z<10?1.1:1.8)/t.k;ctx.setLineDash([]);ctx.stroke(BORD);ctx.globalAlpha=1}
+  if(LAY.orm)drawTiles(t);
+  if(LAY.etcs&&ETC){ctx.lineCap='round';for(const [k,P] of ETC){ctx.strokeStyle=ETCOL[k]||C.mut;ctx.globalAlpha=.85;ctx.lineWidth=(z<15?2:z<60?3:4)/t.k;ctx.stroke(P)}ctx.globalAlpha=1;ctx.lineCap='butt'}
+  if(LAY.lines&&IBL&&!LAY.orm){ctx.strokeStyle=C.mut;ctx.globalAlpha=z<15?.45:.7;ctx.lineWidth=(z<15?.8:z<60?1.3:2)/t.k;ctx.stroke(IBL);ctx.globalAlpha=1}
+  {const lw=Math.max(3,Math.min(7,z*.12));for(const it of [...(LAY.tcr?HIN.tcr:[]),...(LAY.hin?HIN.items:[])]){const h=HP.get(it.id);if(!h)continue;const on=selH===it.id,col=it.type==='disturbance'?C.acc:it.type==='planned'?C.cargo:C.mut;ctx.lineCap='round';ctx.strokeStyle=col;ctx.globalAlpha=on?.35:.18;ctx.lineWidth=(lw*3)/t.k;ctx.setLineDash([]);ctx.stroke(h.P);ctx.globalAlpha=1;ctx.lineWidth=(on?lw+2:lw)/t.k;if(it.type!=='disturbance')ctx.setLineDash([10/t.k,7/t.k]);ctx.stroke(h.P);ctx.setLineDash([]);ctx.lineCap='butt'}}
+  if(DET&&DET.id===sel&&!DET.gone){
+    const route=DET.route&&DET.route.length>1?DET.route:(DET.stops||[]).filter(s=>s.lon!=null).map(s=>[s.lon,s.lat]);
+    if(route.length>1){ctx.strokeStyle=C.acc;ctx.lineWidth=2.4/t.k;ctx.setLineDash([6/t.k,5/t.k]);ctx.stroke(new Path2D(gp({type:'LineString',coordinates:route})));ctx.setLineDash([])}
+    const tr=[];for(let i=0;i<(DET.tr||[]).length;i+=2)tr.push([DET.tr[i],DET.tr[i+1]]);
+    if(tr.length>1){ctx.strokeStyle=C[DET.cat]||C.ink;ctx.lineWidth=3/t.k;ctx.stroke(new Path2D(gp({type:'LineString',coordinates:tr})))}
+    for(const s of DET.stops||[])if(s.lon!=null){const q=proj([s.lon,s.lat]);ctx.fillStyle=s.passed?C.mut:C.bg;ctx.strokeStyle=C.acc;ctx.lineWidth=1.5/t.k;ctx.beginPath();ctx.arc(q[0],q[1],3/t.k,0,7);ctx.fill();ctx.stroke()}}
+  ctx.restore();
+  if(LAY.ports){ctx.font='600 12px Barlow,sans-serif';const LBL=new Set();for(const p of STS){if(selP!==p.id&&((p.size<5&&z<10)||(p.size<4&&z<25)||(p.size<3&&z<40))){p.sx=null;continue}const q=proj([p.lon,p.lat]),x=t.x+t.k*q[0],y=t.y+t.k*q[1];p.sx=x;p.sy=y;if(x<-40||x>W+40||y<-20||y>H+20)continue;const on=p.id===selP,r=on?6:3+p.size*.5;
+    ctx.fillStyle=on?C.acc:C.bg;ctx.strokeStyle=on?C.bg:C.ink;ctx.lineWidth=1.8;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-r,y-r,r*2,r*2,2):ctx.rect(x-r,y-r,r*2,r*2);ctx.fill();ctx.stroke();
+    if(z>=25||p.size>=5||on){const gk=Math.floor((x+r+4)/110)+','+Math.floor(y/18);if(on||!LBL.has(gk)){LBL.add(gk);ctx.fillStyle=C.ink;ctx.strokeStyle=C.bg;ctx.lineWidth=3;ctx.strokeText(p.name,x+r+4,y+4);ctx.fillText(p.name,x+r+4,y+4)}}}}
+  if(LAY.lines&&IBL&&z>=60){ctx.font='600 11px Barlow,sans-serif';const seen=new Set();for(const [lab,px,py] of lineLab){const x=t.x+t.k*px,y=t.y+t.k*py;if(x<0||x>W||y<0||y>H)continue;const g=lab+'|'+Math.floor(x/160)+','+Math.floor(y/160);if(seen.has(g))continue;seen.add(g);const s='L'+String(lab).replace(/^L/i,'');const w=ctx.measureText(s).width+8;ctx.fillStyle=C.bg;ctx.strokeStyle=C.mut;ctx.lineWidth=1;ctx.beginPath();ctx.rect(x-w/2,y-8,w,16);ctx.fill();ctx.stroke();ctx.fillStyle=C.ink;ctx.textAlign='center';ctx.fillText(s,x,y+4);ctx.textAlign='start'}}
+  if(LAY.km&&KMP&&z>=50){ctx.font='600 10px Barlow,sans-serif';const lab=z>=160,LB=new Set();for(const o of KMP){const x=t.x+t.k*o.p[0],y=t.y+t.k*o.p[1];if(x<-5||x>W+5||y<-5||y>H+5)continue;ctx.fillStyle=C.ink;ctx.fillRect(x-1.5,y-1.5,3,3);if(lab){const g=Math.floor(x/70)+','+Math.floor(y/16);if(LB.has(g))continue;LB.add(g);const s='L'+o.l+' km '+o.km;ctx.strokeStyle=C.bg;ctx.lineWidth=3;ctx.strokeText(s,x+4,y-3);ctx.fillText(s,x+4,y-3)}}}
+  if(LAY.punt&&PNT&&z>=40){ctx.font='600 11px Barlow,sans-serif';const lab=z>=120,LB=new Set();for(const o of PNT){const x=t.x+t.k*o.p[0],y=t.y+t.k*o.p[1];if(x<-5||x>W+5||y<-5||y>H+5)continue;ctx.fillStyle=o.k==='Vertakking'?C.acc:o.k==='Bloksein'?'#e0a020':o.k==='Netgrens'?'#9b59d0':C.mut;ctx.strokeStyle=C.bg;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+5,y);ctx.lineTo(x,y+5);ctx.lineTo(x-5,y);ctx.closePath();ctx.fill();ctx.stroke();if(lab){const g=Math.floor(x/120)+','+Math.floor(y/18);if(LB.has(g))continue;LB.add(g);const s=o.n+(o.s?' ('+o.s+')':'');ctx.fillStyle=C.ink;ctx.lineWidth=3;ctx.strokeText(s,x+7,y+4);ctx.fillText(s,x+7,y+4)}}}
+  if(LAY.ow&&IBX&&z>=40){ctx.strokeStyle=C.acc;ctx.lineWidth=2;ctx.beginPath();for(const o of IBX){const q=proj([o[0],o[1]]),x=t.x+t.k*q[0],y=t.y+t.k*q[1];o.sx=x;o.sy=y;if(x<-5||x>W+5||y<-5||y>H+5)continue;ctx.moveTo(x-3.5,y-3.5);ctx.lineTo(x+3.5,y+3.5);ctx.moveTo(x+3.5,y-3.5);ctx.lineTo(x-3.5,y+3.5)}ctx.stroke()}
+  for(const it of [...(LAY.tcr?HIN.tcr:[]),...(LAY.hin?HIN.items:[])]){let p=it.point;if(!p&&it.lines&&it.lines[0]){const c=it.lines[0],m=2*Math.floor(c.length/4);p=c.length===4?[(c[0]+c[2])/2,(c[1]+c[3])/2]:[c[m],c[m+1]]}if(!p)continue;const q=proj(p),x=t.x+t.k*q[0],y=t.y+t.k*q[1];it.sx=x;it.sy=y;if(x<-20||x>W+20||y<-20||y>H+20)continue;const col=it.type==='disturbance'?C.acc:it.type==='planned'?C.cargo:C.mut,s2=selH===it.id?13:10;ctx.fillStyle=col;ctx.strokeStyle=C.bg;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-s2);ctx.lineTo(x+s2*.95,y+s2*.7);ctx.lineTo(x-s2*.95,y+s2*.7);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 '+(s2+1)+'px Barlow,sans-serif';ctx.textAlign='center';ctx.fillText('!',x,y+s2*.55);ctx.textAlign='start'}
+  const vs=[];inView=0;
+  for(const v of V.values()){v.vis=match(v);if(!v.vis){v.on=false;continue}const p=pos(v,T),q=proj(p);v.plo=p[0];v.pla=p[1];const x=t.x+t.k*q[0],y=t.y+t.k*q[1];v.sx=x;v.sy=y;if(x<-10||x>W+10||y<-10||y>H+10){v.on=false;continue}v.on=true;inView++;vs.push(v)}
+  clusters=[];let solo=vs;
+  if(LAY.clus&&z<6){const g=new Map(),cs=38;for(const v of vs){const k=Math.floor(v.sx/cs)+','+Math.floor(v.sy/cs);let c=g.get(k);if(!c){c={n:0,x:0,y:0,m:{},l:[]};g.set(k,c)}c.n++;c.x+=v.sx;c.y+=v.sy;c.m[v.k]=(c.m[v.k]||0)+1;c.l.push(v)}
+    solo=[];for(const c of g.values()){if(c.n<7||c.l.some(v=>v.id===sel)){solo.push(...c.l);continue}c.x/=c.n;c.y/=c.n;c.r=8+Math.sqrt(c.n)*1.6;let mt='reg',mv=0;for(const k in c.m)if(c.m[k]>mv){mv=c.m[k];mt=k}c.t=mt;clusters.push(c)}}
+  const sz=z<8?2.4:Math.min(6,2.2+z*.06);
+  for(const k of CK){ctx.fillStyle=C[k];ctx.beginPath();for(const v of solo){if(v.k!==k)continue;if(z>=12&&v.b!=null&&v.v>3)cap(v.sx,v.sy,v.b,sz);else{const r=z>=12?sz*.8:sz*.85;ctx.moveTo(v.sx+r,v.sy);ctx.arc(v.sx,v.sy,r,0,7)}}ctx.fill();if(z>=12){ctx.strokeStyle=C.sea;ctx.lineWidth=.8;ctx.stroke()}}
+  ctx.font='600 12px Barlow,sans-serif';ctx.textAlign='center';
+  for(const c of clusters){ctx.globalAlpha=.9;ctx.fillStyle=C.bg;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=3;ctx.strokeStyle=C[c.t];ctx.stroke();ctx.fillStyle=C.ink;ctx.fillText(c.n,c.x,c.y+4)}
+  ctx.textAlign='start';
+  if(z>=60){ctx.font='600 11px Barlow,sans-serif';ctx.lineWidth=3;ctx.strokeStyle=C.sea;for(const v of solo){if(!v.name)continue;const lab=v.name+(v.delay>=2?' +'+v.delay:'');ctx.fillStyle=v.delay>=5?C.acc:C.ink;ctx.strokeText(lab,v.sx+9,v.sy+12);ctx.fillText(lab,v.sx+9,v.sy+12)}}
+  for(const id of FOL.keys()){const v=V.get(id);if(v&&v.on){ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(v.sx,v.sy,10,0,7);ctx.stroke()}}
+  if(sel!=null){const v=V.get(sel);if(v&&v.on){ctx.strokeStyle=C.acc;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(v.sx,v.sy,12,0,7);ctx.stroke();ctx.lineWidth=1;ctx.beginPath();ctx.arc(v.sx,v.sy,17+3*Math.sin(performance.now()/300),0,7);ctx.stroke()}}
+  if(hov!=null&&hov!==sel){const v=V.get(hov);if(v&&v.on){ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(v.sx,v.sy,10,0,7);ctx.stroke()}}
+  requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+function hit(mx,my){for(const c of clusters)if((c.x-mx)**2+(c.y-my)**2<c.r*c.r)return{c};
+  let b=null,bd=144;for(const v of V.values()){if(!v.on)continue;const d=(v.sx-mx)**2+(v.sy-my)**2;if(d<bd){bd=d;b=v}}if(b)return{v:b};
+  for(const it of [...(LAY.hin?HIN.items:[]),...(LAY.tcr?HIN.tcr:[])])if(it.sx!=null&&(it.sx-mx)**2+(it.sy-my)**2<200)return{hz:it};
+  for(const it of [...(LAY.hin?HIN.items:[]),...(LAY.tcr?HIN.tcr:[])]){const h=HP.get(it.id);if(!h)continue;for(const seg of h.pp)for(let i=1;i<seg.length;i++){const ax=tf.x+tf.k*seg[i-1][0],ay=tf.y+tf.k*seg[i-1][1],bx=tf.x+tf.k*seg[i][0],by=tf.y+tf.k*seg[i][1],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,u=l?Math.max(0,Math.min(1,((mx-ax)*dx+(my-ay)*dy)/l)):0;if((ax+u*dx-mx)**2+(ay+u*dy-my)**2<49)return{hz:it}}}
+  if(LAY.ports)for(const p of STS)if(p.sx!=null&&(p.sx-mx)**2+(p.sy-my)**2<120)return{p};
+  if(LAY.ow&&IBX&&tf.k/1.4>=40)for(const o of IBX)if(o.sx!=null&&(o.sx-mx)**2+(o.sy-my)**2<50)return{o};return null}
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),h=hit(e.clientX-r.left,e.clientY-r.top);closePops();if(!h)return;
+  if(h.c)zsel.transition().duration(600).call(zoom.scaleBy,2.6,[h.c.x,h.c.y]);else if(h.v)openShip(h.v.id,false);else if(h.p)openPort(h.p.id,false);else if(h.hz)openHz(h.hz.id,false);else if(h.o)toast(`Overweg${h.o[3]?' '+h.o[3]:''}${h.o[2]?': '+h.o[2]:''}${h.o[4]?' · lijn '+h.o[4]:''}`)});
+cv.addEventListener('mousemove',e=>{if(e.buttons)return;const r=cv.getBoundingClientRect(),h=hit(e.clientX-r.left,e.clientY-r.top),tp=$('#tip');hov=h&&h.v?h.v.id:null;cv.style.cursor=h?'pointer':'';if(!h){tp.style.display='none';return}
+  tp.innerHTML=h.v?`${esc(h.v.name||'Trein')}${h.v.to?' → '+esc(h.v.to):''}<small>${CAT[h.v.k][0]} · ${h.v.v} km/u${h.v.delay!=null?' · '+dtxt(h.v.delay):''}${h.v.est?' · geschat':' · GPS'}</small>`:h.p?`${esc(h.p.name)}<small>${esc(cn(h.p.cc))}${h.p.yd!=null?' · gisteren '+String(h.p.yd).replace('.',',')+'% op tijd':''} · klik voor vertrektijden</small>`:h.hz?`${esc(h.hz.title)}<small>${HZT[h.hz.type]} · klik voor details</small>`:h.o?`Overweg${h.o[3]?' '+esc(h.o[3]):''}<small>${esc(h.o[2]||'type onbekend')}${h.o[4]?' · lijn '+esc(h.o[4]):''}</small>`:`${h.c.n} treinen<small>Klik om in te zoomen</small>`;
+  tp.style.display='block';tp.style.left=(e.clientX-r.left)+'px';tp.style.top=(e.clientY-r.top)+'px'});
+cv.addEventListener('mouseleave',()=>{hov=null;$('#tip').style.display='none'});
+$('#zin').onclick=()=>zsel.transition().duration(350).call(zoom.scaleBy,1.8);
+$('#zout').onclick=()=>zsel.transition().duration(350).call(zoom.scaleBy,1/1.8);
+$('#zw').onclick=()=>goBox(F.reg!=='all'?REG[F.reg][1]:START,800);
+
+/* ---------- Data ophalen ---------- */
+function viewBox(){const iv=(x,y)=>{const q=tf.invert([x,y]);return[(q[0]-500)*.36,proj.invert(q)[1]]};const a=iv(0,0),b=iv(W,H);let w=a[0],e=b[0],n=Math.min(90,a[1]),s=Math.max(-90,b[1]);const px=(e-w)*.15,py=(n-s)*.15;w-=px;e+=px;n+=py;s-=py;return[Math.max(-180,w),Math.max(-90,s),Math.min(180,e),Math.min(90,n)].map(x=>+x.toFixed(3))}
+let tmr=null,busy=false;
+function later(ms){clearTimeout(tmr);tmr=setTimeout(poll,ms)}
+async function poll(){if(!W)return;clearTimeout(tmr);tmr=setTimeout(poll,8000);if(busy)return;busy=true;
+  try{const j=await api(`/api/trains?bbox=${viewBox().join(',')}`);const T=Date.now(),M=new Map();
+    for(const a of j.v)M.set(a[0],{id:a[0],lo:a[1],la:a[2],v:a[3],b:a[4],name:a[5],k:a[6],cc:a[10]?(ccAt(a[0],a[1],a[2])||a[7]):a[7],delay:a[8],t0:T-a[9]*1000,est:a[10],to:a[11]});
+    if(CCC.size>20000)CCC.clear();countries();
+    V=M;conn='live';lastOk=T}catch(e){conn='down'}busy=false;badge()}
+let VB=null;async function pollAll(){try{const j=await api('/api/trains?bbox=2.5,49.45,6.45,51.55');VB=j.v.map(a=>({id:a[0],lo:a[1],la:a[2],name:a[5],k:a[6],delay:a[8],to:a[11]}))}catch(e){}}
+setInterval(pollAll,60000);setTimeout(pollAll,3000);
+async function pollStatus(){try{STAT=await api('/api/status')}catch(e){STAT=null;conn='down'}badge()}
+async function pollPorts(){try{const a=await api('/api/stations');const old=PI;STS=a.map(r=>({id:r[0],name:r[1],cc:r[2],lat:r[3],lon:r[4],size:r[5],n:r[6],yd:r[7],sx:null,sy:null})).sort((a,b)=>b.size-a.size);PI=Object.fromEntries(STS.map(p=>[p.id,p]))}catch(e){}}
+/* ---------- Infrabel: spoornet, overwegen, stiptheid ---------- */
+let IBL=null,IBX=null,IBS=null,lineLab=[];
+const nk=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function loadLines(){try{const a=await api('/api/infrabel/lines');if(!a.length)return;const P=new Path2D();lineLab=[];for(const [lab,c] of a){let m=null;for(let i=0;i<c.length;i+=2){const q=proj([c[i],c[i+1]]);i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1]);if(i===2*Math.floor(c.length/4))m=q}if(lab&&m)lineLab.push([lab,m[0],m[1]])}IBL=P}catch(e){}}
+async function loadOw(){if(IBX)return;try{IBX=await api('/api/infrabel/crossings')}catch(e){}}
+let KMP=null,ETC=null,PNT=null,STP=null;
+async function loadKm(){if(KMP)return;try{const a=await api('/api/be/km');if(Array.isArray(a))KMP=a.map(r=>({p:proj([r[0],r[1]]),km:r[2],l:r[3]}))}catch(e){}}
+const ETCOL={'ETCS L1 FS':'#2f7fd8','ETCS L1 LS':'#69b3ff','ETCS L2 FS':'#1e9e57','ETCS 1+2':'#12a5a0','TVM-430':'#9b59d0'};
+async function loadEtcs(){if(ETC)return;try{const a=await api('/api/be/etcs');if(!Array.isArray(a))return;const m=new Map();for(const [lv,ln,c] of a){const k=ETCOL[lv]?lv:'Andere';let P=m.get(k);if(!P)m.set(k,P=new Path2D());for(let i=0;i<c.length;i+=2){const q=proj([c[i],c[i+1]]);i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])}}ETC=m;renderPanel()}catch(e){}}
+async function loadPunt(){if(PNT)return;try{const a=await api('/api/be/punten');if(Array.isArray(a))PNT=a.map(r=>({p:proj([r[0],r[1]]),n:r[2],k:r[3],s:r[4]}))}catch(e){}}
+async function loadStp(){try{STP=await api('/api/stipt')}catch(e){}}
+async function loadIB(){try{IBS=await api('/api/infrabel')}catch(e){}}
+let HIN={items:[],tcr:[]},HP=new Map();
+async function loadHin(){try{HIN=await api('/api/hinder');HP=new Map();for(const it of [...HIN.items,...HIN.tcr]){if(!it.lines)continue;const P=new Path2D(),pp=[];for(const c of it.lines){const seg=[];for(let i=0;i<c.length;i+=2){const q=proj([c[i],c[i+1]]);seg.push(q);i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])}pp.push(seg)}HP.set(it.id,{P,pp})}const n=HIN.items.filter(x=>x.type==='disturbance').length,hc=$('#hc');hc.textContent=n;hc.style.display=n?'':'none'}catch(e){}}
+loadHin();setInterval(loadHin,120000);setTimeout(loadHin,30000);
+loadLines();loadIB();loadStp();setInterval(loadStp,5*60*1000);setInterval(loadIB,30*60*1000);setTimeout(loadLines,60000);setTimeout(loadLines,180000);
+setInterval(pollStatus,15000);setInterval(pollPorts,30000);pollStatus();pollPorts();
+
+/* ---------- Filters ---------- */
+const REG={all:['Alle landen'],BE:['België',[2.4,49.4,6.5,51.6]],NL:['Nederland',[3.3,50.7,7.3,53.6]],DE:['Duitsland',[5.8,47.2,15.1,55.1]],FI:['Finland',[20,59.7,30.5,68]]};
+const F={types:new Set(CK),stat:'all',reg:'all',min:0};
+const st=v=>v.v<3?'stop':v.delay!=null&&v.delay>=5?'late':'ok';
+const match=v=>F.types.has(v.k)&&(F.stat==='all'||st(v)===F.stat||(F.stat==='ok'&&st(v)==='ok'))&&(F.reg==='all'||v.cc===F.reg)&&(F.min===0||v.v>=F.min);
+const nFilt=()=>(F.stat!=='all')+(F.reg!=='all')+(F.min>0)+(F.types.size<CK.length);
+function renderChips(){const n=nFilt();$('#chips').innerHTML=`<button class="chip f" id="fbtn" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h12M4 8h8M6 12h4"/></svg>Filters${n?`<b>${n}</b>`:''}</button>`+`<button class="chip" data-lay="ports" aria-pressed="${LAY.ports}"><i style="border-radius:3px;background:var(--ink)"></i>Stations</button><button class="chip" data-lay="orm" aria-pressed="${LAY.orm}"><i style="border-radius:2px;height:4px;background:var(--ink)"></i>Spoornet</button>`+CK.map(k=>`<button class="chip" data-chip="${k}" aria-pressed="${F.types.has(k)}"><i style="background:var(--t-${CAT[k][1]})"></i>${CAT[k][0]}</button>`).join('')}
+renderChips();
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fbtn'){$('#lpop').classList.remove('on');$('#fpop').classList.toggle('on');return}if(b.dataset.lay){setLay(b.dataset.lay,!LAY[b.dataset.lay]);return}togType(b.dataset.chip)});
+function setLay(k,v){LAY[k]=v;const cb={ports:'#lPorts',orm:'#lOrm'}[k];if(cb)$(cb).checked=v;if(k==='orm')$('#attr').style.display=v?'':'none';try{localStorage.setItem('tz-lay-'+k,v?'1':'0')}catch(e){}renderChips()}
+try{for(const k of ['ports','orm']){const v=localStorage.getItem('tz-lay-'+k);if(v!=null)setLay(k,v==='1')}}catch(e){}
+function togType(k){if(F.types.size===CK.length)F.types=new Set([k]);else if(F.types.has(k)){F.types.delete(k);if(!F.types.size)F.types=new Set(CK)}else F.types.add(k);renderChips();renderPanel()}
+let ccKey='';
+function countries(){const c={};for(const v of V.values())if(v.cc)c[v.cc]=(c[v.cc]||0)+1;const l=Object.keys(c).sort((a,b)=>cn(a).localeCompare(cn(b),'nl'));if(F.reg!=='all'&&!l.includes(F.reg))l.unshift(F.reg);const k=l.join();if(k===ccKey)return;ccKey=k;$('#fFlag').innerHTML='<option value="all">Alle landen</option>'+l.map(x=>`<option value="${x}">${esc(cn(x))}${c[x]?' ('+c[x]+')':''}</option>`).join('');$('#fFlag').value=F.reg}
+$('#fFlag').innerHTML='<option value="all">Alle landen</option>';
+$('#fStat').onchange=e=>{F.stat=e.target.value;renderChips()};
+$('#fFlag').onchange=e=>{F.reg=e.target.value;renderChips();const cb=CTRY.find(c=>c.cc===F.reg);if(REG[F.reg])goBox(REG[F.reg][1],800);else if(cb)goBox([cb.b[0][0],cb.b[0][1],cb.b[1][0],cb.b[1][1]],800);else if(F.reg==='all')goBox(START,800)};
+$('#fSp').oninput=e=>{F.min=+e.target.value;$('#fSpV').textContent=F.min;renderChips()};
+$('#fReset').onclick=()=>{F.types=new Set(CK);F.stat='all';F.reg='all';F.min=0;$('#fStat').value='all';$('#fFlag').value='all';$('#fSp').value=0;$('#fSpV').textContent=0;renderChips()};
+$('#fClose').onclick=closePops;
+$('#zl').onclick=()=>{$('#fpop').classList.remove('on');$('#lpop').classList.toggle('on')};
+$('#lPorts').onchange=e=>setLay('ports',e.target.checked);$('#lOrm').onchange=e=>setLay('orm',e.target.checked);$('#lHin').onchange=e=>LAY.hin=e.target.checked;$('#lTcr').onchange=e=>LAY.tcr=e.target.checked;$('#lLines').onchange=e=>{LAY.lines=e.target.checked;if(LAY.lines&&!IBL)loadLines()};$('#lOw').onchange=e=>{LAY.ow=e.target.checked;if(LAY.ow)loadOw()};$('#lKm').onchange=e=>{LAY.km=e.target.checked;if(LAY.km)loadKm();renderPanel()};$('#lEtcs').onchange=e=>{LAY.etcs=e.target.checked;if(LAY.etcs)loadEtcs();renderPanel()};$('#lPunt').onchange=e=>{LAY.punt=e.target.checked;if(LAY.punt)loadPunt();renderPanel()};$('#lClus').onchange=e=>LAY.clus=e.target.checked;$('#lGrat').onchange=e=>LAY.grat=e.target.checked;
+function closePops(){document.querySelectorAll('.pop').forEach(p=>p.classList.remove('on'))}
+$('#rf').onclick=()=>{poll();pollStatus();pollPorts()};
+
+/* ---------- Gevolgd ---------- */
+let FOL=new Map();try{FOL=new Map(JSON.parse(localStorage.getItem('treinzicht.volg')||'[]'))}catch(e){}
+const FD=new Map();
+const saveFol=()=>{try{localStorage.setItem('treinzicht.volg',JSON.stringify([...FOL]))}catch(e){}$('#fc').textContent=FOL.size};
+function toast(m){const d=document.createElement('div');d.textContent=m;$('#toast').append(d);setTimeout(()=>d.remove(),4500)}
+async function pollFol(){for(const id of FOL.keys()){try{const d=await api('/api/train/'+encodeURIComponent(id));const o=FD.get(id);if(o&&!o.gone&&d.stops&&o.stops){const a=d.stops[d.stops.length-1],b=o.stops[o.stops.length-1];if(a&&b&&a.passed&&!b.passed)toast(`${d.name||FOL.get(id)} is aangekomen in ${a.name}`)}FD.set(id,d);if(d.name)FOL.set(id,d.name)}catch(e){}}saveFol()}
+setInterval(pollFol,60000);
+
+/* ---------- Zoeken ---------- */
+const q=$('#q'),res=$('#res');let hits=[],hi=0,qt=null;
+q.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(search,250)});
+async function search(){const v=q.value.trim();if(v.length<2){res.classList.remove('on');hits=[];return}const lv=v.toLowerCase();
+  const ps=STS.filter(p=>(p.name+' '+cn(p.cc)).toLowerCase().includes(lv)).slice(0,6);let ss=[];try{ss=await api('/api/search?q='+encodeURIComponent(v))}catch(e){}
+  hits=[...ps.map(p=>({p:p.id})),...ss.map(s=>({id:s[0]}))];hi=0;
+  res.innerHTML=(ps.length?'<h3>Stations</h3>'+ps.map(p=>`<button data-port="${p.id}"><svg width="14" height="14"><rect x="2" y="2" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>${esc(p.name)}<em>${esc(cn(p.cc))}</em></button>`).join(''):'')+(ss.length?'<h3>Treinen</h3>'+ss.map(s=>`<button data-ship="${esc(s[0])}"><i style="width:10px;height:10px;border-radius:3px;flex:none;background:var(--t-${CAT[s[2]][1]})"></i>${esc(s[1]||'Trein')}<em>${s[4]?'→ '+esc(s[4]):''}${s[3]?' · '+s[3]:''}</em></button>`).join(''):'')||'<div class="empty">Geen resultaten</div>';
+  res.classList.add('on');mark()}
+const mark=()=>res.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('hi',i===hi));
+q.addEventListener('keydown',e=>{if(!hits.length)return;if(e.key==='ArrowDown'){hi=Math.min(hits.length-1,hi+1);mark();e.preventDefault()}else if(e.key==='ArrowUp'){hi=Math.max(0,hi-1);mark();e.preventDefault()}else if(e.key==='Enter'){const h=hits[hi];h.p?openPort(h.p,true):openShip(h.id,true);done()}else if(e.key==='Escape')done()});
+res.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.dataset.port?openPort(b.dataset.port,true):openShip(b.dataset.ship,true);done()});
+function done(){res.classList.remove('on');q.value='';hits=[];q.blur()}
+document.addEventListener('click',e=>{if(!e.target.closest('.srch'))res.classList.remove('on');if(!e.target.closest('.pop,#chips,#zl'))closePops()});
+
+/* ---------- Paneel ---------- */
+const pc=$('#pc');let view={tab:'ov'};
+const ic={back:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4l-6 6 6 6"/></svg>',star:f=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`,tgt:'<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4"/></svg>'};
+const bar=(lab,col,n,max,attr,off)=>`<button class="bar${off?' off':''}" ${attr}><span class="l">${col?`<i style="background:${col}"></i>`:''}${lab}</span><span class="n">${fmt(n)}</span><span class="k"><span style="width:${max?n/max*100:0}%;${col?'background:'+col:''}"></span></span></button>`;
+const SRC='Treinposities: <a href="https://transitous.org/sources/" style="color:inherit">Transitous en zijn bronnen</a>, berekend uit dienstregeling en realtime vertraging. Vertrekborden en ritten: NMBS via iRail. Stiptheid, spoornet en hinder: Infrabel Open Data en NMBS. Spoornet-achtergrond: © OpenStreetMap-bijdragers, stijl OpenRailwayMap (CC BY-SA 2.0).';
+const HUBS=[['Antwerpen',4.421,51.217],['Gent',3.711,51.036],['Brugge en kust',3.217,51.197],['Kortrijk',3.264,50.824],['Brussel',4.357,50.845],['Leuven',4.716,50.881],['Mechelen',4.483,51.018],['Hasselt en Limburg',5.327,50.931],['Luik',5.567,50.624],['Namen',4.862,50.469],['Charleroi',4.438,50.404],['Bergen en Henegouwen',3.942,50.453],['Luxemburg',5.81,49.68]];
+function liveStats(){const out={n:0,ok:0,late:0,big:0,sum:0,ty:{},rg:{},worst:[]};for(const v of (VB||[...V.values()])){if(v.lo<2.5||v.lo>6.45||v.la<49.45||v.la>51.55||v.delay==null)continue;
+  out.n++;const d=Math.max(0,v.delay);out.sum+=d;const ok=d<6;if(ok)out.ok++;else out.late++;if(d>=15)out.big++;
+  const T=out.ty[v.k]||(out.ty[v.k]={n:0,ok:0});T.n++;if(ok)T.ok++;
+  let bh=null,bd=1e9;for(const h of HUBS){const dd=(h[1]-v.lo)**2*.4+(h[2]-v.la)**2;if(dd<bd){bd=dd;bh=h[0]}}const R=out.rg[bh]||(out.rg[bh]={n:0,ok:0,sum:0});R.n++;if(ok)R.ok++;R.sum+=d;
+  if(d>=6)out.worst.push(v)}
+  out.worst.sort((a,b)=>b.delay-a.delay);return out}
+const pctc=p=>p>=92?'var(--t-ror)':p>=85?'var(--t-blk)':'var(--acc)';
+function ovHTML(){
+  let mov=0,tot=0;const ty={};
+  for(const v of V.values()){if(!v.vis)continue;tot++;if(v.v>=3)mov++;ty[v.k]=(ty[v.k]||0)+1}
+  const L=liveStats(),tmx=Math.max(1,...CK.map(k=>ty[k]||0)),nD=(HIN.items||[]).filter(x=>x.type==='disturbance').length,N=STP&&STP.now;
+  return`${nD?`<button class="btn" data-act="gohin" style="width:100%;justify-content:flex-start;margin-bottom:14px;border-color:var(--acc)"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 2 19 18H1z" fill="var(--acc)"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>${nD} storing${nD===1?'':'en'} op het spoor</button>`:''}
+  <div class="kp"><div><b>${fmt(inView)}</b><span>treinen in beeld</span></div><div><b>${fmt(mov)}</b><span>rijdend</span></div><div><b style="color:${N?pctc(N.pct):'inherit'}">${N?pc1(N.pct.toFixed(1))+'%':'—'}</b><span>stiptheid vandaag (Infrabel)</span></div><div><b style="color:${L.n?pctc(L.ok/L.n*100):'inherit'}">${L.n?pc1((L.ok/L.n*100).toFixed(1))+'%':'—'}</b><span>nu op tijd (op de kaart)</span></div></div>
+  <button class="btn" data-act="gost" style="width:100%;margin:10px 0 4px">Alle stiptheidscijfers</button>
+  <h2>${STAT?fmt(STAT.tr.trains)+' treinen':'Verbinden met server…'}</h2><div class="dsub">${STAT?'positie berekend uit dienstregeling en realtime vertraging':''}${STAT&&STAT.tr.error?`<br><b style="color:var(--acc)">${esc(STAT.tr.error)}</b>`:''}</div>
+  <h3 class="s">Per type · tik om te filteren</h3><div class="bars">${CK.map(k=>bar(CAT[k][0],`var(--t-${CAT[k][1]})`,ty[k]||0,tmx,`data-type="${k}"`,!F.types.has(k))).join('')}</div>
+  <p class="note">${SRC}</p>`}
+function stHTML(){const N=STP&&STP.now,L=liveStats(),U=(STP&&STP.uur)||[],R=(STP&&STP.rt)||[],y=IBS&&IBS.yday;
+  let spark='';if(R.length>1){const W2=300,H2=60,mn=Math.min(...R.map(r=>r.pct),90),mx=100,X=i=>i/(R.length-1)*W2,Y=p=>H2-(p-mn)/(mx-mn)*H2;spark=`<svg viewBox="0 -4 ${W2} ${H2+8}" style="width:100%;height:70px;margin-top:6px" aria-label="Verloop stiptheid vandaag"><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${R.map((r,i)=>X(i).toFixed(1)+','+Y(r.pct).toFixed(1)).join(' ')}"/></svg><div class="meta" style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut)"><span>${esc(new Date(R[0].t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'}))}</span><span>${esc(new Date(R[R.length-1].t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'}))}</span></div>`}
+  const rg=Object.entries(L.rg).filter(x=>x[1].n>=3).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n);
+  const MN=m=>{const a=/^(\d{4})-(\d{2})/.exec(m);return a?new Date(+a[1],+a[2]-1,1).toLocaleDateString('nl-BE',{month:'short',year:'numeric'}):m};
+  const mo=(IBS&&IBS.months)||[],mm=Math.max(1,...mo.map(x=>x.pct)),mn2=Math.min(100,...mo.map(x=>x.pct));
+  return`<h2>Stiptheid vandaag</h2><div class="dsub">Infrabel meet elke 10 minuten. Op tijd = minder dan 6 minuten vertraging.</div>
+  <div class="kp" style="margin-top:14px"><div><b style="color:${N?pctc(N.pct):'inherit'}">${N?pc1(N.pct.toFixed(1))+'%':'—'}</b><span>nationaal sinds middernacht</span></div><div><b>${N?fmt(N.n):'—'}</b><span>gemeten treinen</span></div><div><b>${N?fmt(N.n-N.ok):'—'}</b><span>6 min of meer te laat</span></div><div><b>${N?esc(new Date(N.t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})):'—'}</b><span>laatste meting</span></div></div>${spark}
+  ${U.length?`<h3 class="s">Per uur vandaag</h3><div class="bars">${U.map(x=>`<div class="bar" style="cursor:default"><span class="l">${esc(x.h.replace(/[\[\]]/g,''))}</span><span class="n">${pc1(x.pct.toFixed(1))}% <small style="color:var(--mut);font-weight:500">(${fmt(x.n)})</small></span><span class="k"><span style="width:${Math.max(4,(x.pct-70)/30*100)}%;background:${pctc(x.pct)}"></span></span></div>`).join('')}</div>`:''}
+  <h2 style="margin-top:26px">Nu op de kaart</h2><div class="dsub">${fmt(L.n)} Belgische treinen met realtime vertraging · berekend door Treinzicht</div>
+  <div class="kp" style="margin-top:14px"><div><b style="color:${L.n?pctc(L.ok/L.n*100):'inherit'}">${L.n?pc1((L.ok/L.n*100).toFixed(1))+'%':'—'}</b><span>nu op tijd</span></div><div><b>${fmt(L.late)}</b><span>6 min of meer te laat</span></div><div><b>${fmt(L.big)}</b><span>15 min of meer te laat</span></div><div><b>${L.n?'+'+pc1((L.sum/L.n).toFixed(1)):'—'}</b><span>gem. vertraging (min)</span></div></div>
+  <h3 class="s">Per type trein</h3><div class="bars">${CK.filter(k=>L.ty[k]&&L.ty[k].n).map(k=>{const T=L.ty[k],p=T.ok/T.n*100;return`<div class="bar" style="cursor:default"><span class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--t-${CAT[k][1]});margin-right:6px"></i>${CAT[k][0]}</span><span class="n">${pc1(p.toFixed(0))}% <small style="color:var(--mut);font-weight:500">(${T.n})</small></span><span class="k"><span style="width:${Math.max(4,p)}%;background:${pctc(p)}"></span></span></div>`}).join('')||'<div class="empty">Nog geen gegevens</div>'}</div>
+  <h3 class="s">Per regio</h3><div class="bars">${rg.map(([n,x])=>{const p=x.ok/x.n*100;return`<div class="bar" style="cursor:default"><span class="l">${esc(n)}</span><span class="n">${pc1(p.toFixed(0))}% <small style="color:var(--mut);font-weight:500">(${x.n} · gem. +${pc1((x.sum/x.n).toFixed(1))})</small></span><span class="k"><span style="width:${Math.max(4,p)}%;background:${pctc(p)}"></span></span></div>`}).join('')||'<div class="empty">Nog geen gegevens</div>'}</div>
+  ${L.worst.length?`<h3 class="s">Meeste vertraging nu</h3><div class="lst">${L.worst.slice(0,12).map(v=>`<button data-ship="${esc(v.id)}"><i style="background:var(--t-${CAT[v.k]?CAT[v.k][1]:'unk'})"></i><span>${esc(v.name)}<small>${v.to?'→ '+esc(v.to):''}</small></span><em><b style="color:var(--acc)">+${v.delay} min</b></em></button>`).join('')}</div>`:''}
+  ${y?`<h2 style="margin-top:26px">Gisteren</h2><div class="dsub">${esc(dfmt(y.date))} · ${fmt(y.trains)} reizigerstreinen</div>
+  <div class="kp" style="margin-top:14px"><div><b>${pc1(y.finalPct)}%</b><span>op tijd op eindbestemming</span></div><div><b>${pc1(y.pct)}%</b><span>aankomsten op tijd</span></div><div><b>+${pc1(y.avg)}</b><span>gem. vertraging (min)</span></div><div><b>${fmt(y.arrivals)}</b><span>gemeten aankomsten</span></div></div>
+  <h3 class="s">Meeste vertraging op eindbestemming</h3><div class="lst">${y.worstT.map(t=>`<button data-yd="${esc(t.nr)}"><i style="background:var(--acc)"></i><span>${esc(t.rel)} ${esc(t.nr)}<small>${esc(t.from)} → ${esc(t.to)}</small></span><em><b style="color:var(--acc)">+${t.min} min</b></em></button>`).join('')}</div>
+  <h3 class="s">Laagste stiptheid per station</h3><div class="lst">${y.worstS.map(x=>{const st=STS.find(p=>nk(p.name)===nk(x.name));return`<button ${st?`data-port="${st.id}"`:'tabindex="-1"'}><i style="background:var(--mut)"></i><span>${esc(st?st.name:x.name)}<small>${fmt(x.n)} aankomsten · gem. +${pc1(x.avg)} min</small></span><em>${pc1(x.pct)}%</em></button>`}).join('')}</div>`:''}
+  ${mo.length?`<h3 class="s">Nationale stiptheid per maand</h3><div class="bars">${mo.map(x=>`<div class="bar" style="cursor:default"><span class="l">${esc(MN(x.month))}</span><span class="n">${pc1(x.pct)}%</span><span class="k"><span style="width:${Math.max(4,(x.pct-Math.max(0,mn2-10))/(mm-Math.max(0,mn2-10))*100)}%;background:var(--acc)"></span></span></div>`).join('')}</div>`:''}
+  ${IBS&&IBS.incidents&&IBS.incidents.length?`<h3 class="s">Belangrijkste incidenten</h3><div class="lst">${IBS.incidents.slice(0,15).map(x=>`<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(x.what||x.place||'Incident')}</span><span style="white-space:nowrap">${x.min!=null?fmt(Math.round(x.min))+' min':''}</span></div><div class="dsub" style="font-size:13px">${esc([x.date&&x.date.slice(0,10),x.place&&x.place!==x.what?x.place:'',x.canc?fmt(x.canc)+' treinen afgeschaft':''].filter(Boolean).join(' · ')||x.raw.map(r=>r[1]).join(' · '))}</div></div>`).join('')}</div>`:''}
+  <p class="note">Bronnen: Infrabel Open Data (realtime stiptheid, stiptheid per uur, ruwe gegevens van gisteren; CC0). "Nu op de kaart" berekent Treinzicht zelf uit de realtime vertraging van de treinen op de kaart (via Transitous); regio = dichtstbijzijnde knooppunt.${STP&&STP.error?' Fout bij Infrabel: '+esc(STP.error):''}</p>`}
+function stopRow(s,i,arr){const a=s.arr||s.dep,sa=s.sarr||s.sdep,d=dl(a,sa),now=!s.passed&&(i===0||arr[i-1].passed);
+  return`<div class="stop${s.passed?' done':''}${now?' next':''}"><span class="dot"></span><span class="nm">${esc(s.name)}${s.track?` <small>spoor ${esc(s.track)}</small>`:''}</span><span class="tm">${s.cancelled?'<b style="color:var(--acc)">vervalt</b>':`${tm(sa)}${d>=1?` <b style="color:var(--acc)">+${d}</b>`:''}`}</span></div>`}
+function shipHTML(){
+  const d=DET;if(!d)return'<div class="empty">Laden…</div>';
+  if(d.gone)return`<div class="dtop"><button class="ib" data-act="back" aria-label="Terug">${ic.back}</button></div><div class="empty"><h2>Geen gegevens</h2>Deze trein rijdt niet meer of de bron gaf geen antwoord.</div>`;
+  const k=d.cat||'oth',fol=FOL.has(d.id),v=V.get(d.id),st=d.stops||[],a=st[0],b=st[st.length-1];
+  const nx=st.find(s=>!s.passed),dly=d.delay!=null?d.delay:(v&&v.delay);
+  const rt=`<div class="rt"><div class="ab"><div><small>Van</small><b>${esc(a?a.name:'—')}</b><small>${a?tm(a.sdep||a.dep):''}</small></div><div style="padding-top:20px;color:var(--mut)">→</div><div><small>Naar</small><b>${esc(b?b.name:(d.headsign||'—'))}</b><small>${b?tm(b.sarr||b.arr):''}${b&&dl(b.arr,b.sarr)>=1?' · verwacht '+tm(b.arr):''}</small></div></div>
+   ${nx?`<div class="meta" style="margin-top:12px;color:var(--ink);font-weight:600"><span>Volgende halte: ${esc(nx.name)}</span><span>${tm(nx.arr||nx.dep)}</span></div>`:''}${d.between?`<div class="meta" style="margin-top:4px"><span>Nu tussen ${esc(d.between[0])} en ${esc(d.between[1])}</span></div>`:''}</div>`;
+  const g=[['Trein',d.name||'—'],['Lijn',d.longName||'—'],['Type',CAT[k][0]+(d.type?` (${d.type})`:'')],['Vervoerder',d.agency||d.op||'—'],['Land',cn(d.cc)||'—'],['Positie',d.irail?'Niet op de kaart (rit via iRail)':d.gps?'GPS van de trein':'Berekend uit dienstregeling'+(d.rt?' + realtime':'')],['Vertraging',dly!=null?dtxt(dly):'Onbekend'],['Snelheid',v?v.v+' km/u':(d.v!=null?d.v+' km/u':'—')],['Laatste update',d.age!=null?ago(d.age):'nu']].filter(x=>x[1]!=='—'||x[0]==='Trein');
+  return`<div class="dtop"><button class="ib" data-act="back" aria-label="Terug">${ic.back}</button><span class="sp"></span><button class="ib" data-act="center" aria-label="Centreren op trein">${ic.tgt}</button><button class="ib${fol?' on':''}" data-act="fol" aria-label="${fol?'Niet meer volgen':'Volgen'}">${ic.star(fol)}</button></div>
+  <span class="tt"><i style="background:var(--t-${CAT[k][1]})"></i>${CAT[k][0]}</span> <span class="tt">${d.irail?'Rit via iRail':d.gps?'GPS':'Geschat'}</span>${d.cancelled?' <span class="tt" style="background:var(--acc);color:#fff">Rijdt niet</span>':''}<h2 class="dn">${esc(d.name||'Trein')}</h2><div class="dsub">${b?'Richting '+esc(b.name):esc(d.headsign||'')}${d.agency?' · '+esc(d.agency):''}</div>${rt}
+  ${d.alerts&&d.alerts.length?`<h3 class="s" style="margin-top:0;color:var(--acc)">Meldingen van de vervoerder</h3>${d.alerts.map(a=>`<div class="rt" style="margin:0 0 8px;border-left:4px solid var(--acc)"><b style="display:block;font-size:16px">${esc(a.h)}</b>${a.d&&a.d!==a.h?`<div style="white-space:pre-line;margin-top:4px;font-size:15px">${esc(a.d)}</div>`:''}${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:inherit;font-size:14px">Meer info</a>`:''}</div>`).join('')}`:''}
+  <div class="live"><div><b>${v?v.v:(d.v??'—')}</b><span>km/u</span></div><div><b style="${dly>=5?'color:var(--acc)':''}">${dly!=null?(dly>0?'+':'')+dly:'—'}</b><span>min vertraging</span></div><div><b>${st.filter(s=>!s.passed).length}</b><span>haltes te gaan</span></div></div>
+  <h3 class="s" style="margin-top:0">Dienstregeling</h3><div class="stops">${st.map(stopRow).join('')||'<div class="empty">Geen haltes bekend</div>'}</div>
+  ${ydBlock(d.yd,'Dezelfde trein gisteren (Infrabel)')}
+  <dl class="g" style="margin-top:16px">${g.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
+  <div class="acts"><button class="btn${fol?'':' pri'}" data-act="fol">${ic.star(fol)}${fol?'Gevolgd':'Volgen'}</button><button class="btn" data-act="center">${ic.tgt}Toon op kaart</button></div>
+  <p class="note">${d.irail?'Rit, sporen en vertraging van de NMBS via iRail. Deze trein staat (nog) niet op de kaart.':'Positie berekend uit dienstregeling en vertraging, via Transitous. De echte positie kan afwijken.'}</p>`}
+const pc1=x=>x==null?'—':String(x).replace('.',',');
+const sec=x=>x==null?'':Math.abs(x)<60?(x>=30?'+'+Math.round(x)+' s':'op tijd'):(x>0?'+':'')+Math.round(x/60)+' min';
+const dfmt=d=>{if(!d)return'';const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d);return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'}):d};
+function ydStops(st){return`<div class="stops">${st.map((x,i)=>{const d=x[2]!=null?x[2]:x[4];return`<div class="stop done"><span class="dot"></span><span class="nm" style="color:var(--ink)">${esc(x[0])}</span><span class="tm">${x[1]||x[3]} <b style="${d!=null&&d>=360?'color:var(--acc)':'color:var(--mut);font-weight:500'}">${sec(d)}</b></span></div>`}).join('')}</div>`}
+function ydBlock(y,title){if(!y)return'';return`<h3 class="s">${title}</h3><div class="rt" style="margin-top:0"><div class="meta" style="color:var(--ink);font-weight:600"><span>${esc(y.rel||'')} ${esc(y.nr)}</span><span>${y.final!=null?(y.final>=1?'+'+y.final+' min':'op tijd')+' op eindbestemming':''}</span></div>${y.dir?`<div class="meta" style="margin-top:4px"><span>${esc(y.dir)}</span></div>`:''}<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Alle haltes van gisteren</summary>${ydStops(y.stops||[])}</details></div>`}
+function ydHTML(){const d=YDT;const top=`<div class="dtop"><button class="ib" data-act="back" aria-label="Terug">${ic.back}</button></div>`;if(!d)return top+'<div class="empty">Laden…</div>';if(d.error)return top+'<div class="empty">Deze trein staat niet in de gegevens van gisteren.</div>';
+  return top+`<span class="tt"><i style="background:var(--ink)"></i>Gisteren · Infrabel</span><h2 class="dn">${esc(d.rel)} ${esc(d.nr)}</h2><div class="dsub">${esc(d.dir||(d.from+' → '+d.to))} · ${esc(dfmt(d.date))}</div>
+  <div class="live" style="margin-top:16px"><div><b style="${d.final>=6?'color:var(--acc)':''}">${d.final!=null?(d.final>0?'+':'')+d.final:'—'}</b><span>min op eindbestemming</span></div><div><b>${d.stops.length}</b><span>haltes</span></div><div><b>${esc(d.op||'—')}</b><span>vervoerder</span></div></div>
+  <h3 class="s" style="margin-top:0">Gemeten vertraging per halte</h3>${ydStops(d.stops)}<p class="note">Bron: Infrabel Open Data, ruwe stiptheidsgegevens van gisteren. Een trein telt als op tijd bij minder dan 6 minuten vertraging.</p>`}
+const hfmt=new Intl.DateTimeFormat('nl-BE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const dd2=x=>{if(!x)return'';const t=Date.parse(x);return isNaN(t)?String(x):new Date(t).toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'})};
+const hzCol=t=>t==='disturbance'?'var(--acc)':t==='planned'?'var(--t-blk)':'var(--mut)';
+const SRCN={nmbs:'NMBS',fintraffic:'Fintraffic',ns:'NS',sncf:'SNCF',ch:'SBB / öV Schweiz',infrabel:'Infrabel'},LANGN={en:'Engels',fr:'Frans',de:'Duits',it:'Italiaans'};
+const hzRow=it=>`<button data-hz="${esc(it.id)}"><i style="background:${hzCol(it.type)}"></i><span>${esc(it.title)}<small>${it.type==='tcr'?esc([dd2(it.start),dd2(it.end)].filter(Boolean).join(' – ')+(it.desc?' · '+it.desc:'')):esc((it.desc||'').slice(0,90))}</small></span><em>${it.ts?hfmt.format(new Date(it.ts)).replace(',',''):''}${!it.lines&&!it.point?'<br><small>niet op kaart</small>':''}</em></button>`;
+let HOPEN=new Set(['BE']);try{const v=JSON.parse(localStorage.getItem('tz-hopen')||'null');if(Array.isArray(v))HOPEN=new Set(v)}catch(e){}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.cc!=null){const was=HOPEN.has(d.dataset.cc);d.open?HOPEN.add(d.dataset.cc):HOPEN.delete(d.dataset.cc);if(was!==d.open)try{localStorage.setItem('tz-hopen',JSON.stringify([...HOPEN]))}catch(e){}}},true);
+function hinHTML(){const all=HIN.items||[],T=HIN.tcr||[],by={};for(const it of all)(by[it.cc||'']=by[it.cc||'']||[]).push(it);
+  const order=Object.keys(by).sort((a,b)=>a==='BE'?-1:b==='BE'?1:cn(a).localeCompare(cn(b),'nl'));const nD=all.filter(x=>x.type==='disturbance').length;
+  return`<h2>Hinder op het spoor</h2><div class="dsub">${nD} storing${nD===1?'':'en'} · ${all.length-nD} geplande werken of beperkingen${HIN.err?`<br><b style="color:var(--acc)">${esc(HIN.err)}</b>`:''}</div>
+  ${order.map(cc=>{const L=by[cc],D=L.filter(x=>x.type==='disturbance'),P=L.filter(x=>x.type!=='disturbance');return`<details class="cdet" data-cc="${esc(cc)}"${HOPEN.has(cc)?' open':''}><summary>${esc(cn(cc)||'Overig')}<span class="cnt">${D.length?`<span style="background:var(--acc)">${D.length} storing${D.length===1?'':'en'}</span>`:''}${P.length?`<span style="background:${hzCol('planned')}">${P.length} werk${P.length===1?'':'en'}</span>`:''}</span></summary><div class="cb">${D.length?`<div class="lst">${D.map(hzRow).join('')}</div>`:'<p class="note" style="margin:4px 4px 8px">Geen storingen op dit moment.</p>'}${P.length?`<details style="margin-top:4px"${HOPEN.has(cc+'#p')?' open':''} data-cc="${esc(cc)}#p"><summary style="cursor:pointer;color:var(--mut);font-weight:600;padding:6px 4px">Geplande werken (${P.length})</summary><div class="lst">${P.slice(0,60).map(hzRow).join('')}</div></details>`:''}</div></details>`}).join('')||'<div class="empty">Geen storingen of werken gemeld</div>'}
+  ${T.length?`<details class="cdet" data-cc="BE-tcr"${HOPEN.has('BE-tcr')?' open':''}><summary>België: werken op lange termijn<span class="cnt"><span style="background:var(--mut)">${T.length}</span></span></summary><div class="cb"><div class="lst">${T.slice(0,80).map(hzRow).join('')}</div><div class="acts"><button class="btn${LAY.tcr?' pri':''}" data-act="tcr">${LAY.tcr?'Verberg':'Toon'} op kaart</button></div></div></details>`:''}
+  <p class="note">Storingen en werken van de NMBS (via iRail) en de langetermijnplanning van Infrabel. Het traject op de kaart is afgeleid uit het bericht; controleer altijd het originele bericht.</p><hr style="border:0;border-top:1px solid var(--line);margin:22px 0">`}
+function hzHTML(){const it=[...HIN.items,...HIN.tcr].find(x=>x.id===view.hz);const top=`<div class="dtop"><button class="ib" data-act="back" aria-label="Terug">${ic.back}</button><span class="sp"></span>${it&&(it.lines||it.point)?`<button class="ib" data-act="hzc" aria-label="Toon op kaart">${ic.tgt}</button>`:''}</div>`;
+  if(!it)return top+'<div class="empty">Dit bericht is niet meer actief.</div>';
+  return top+`<span class="tt" style="background:${hzCol(it.type)};color:#fff">${HZT[it.type]}</span> <span class="tt">${esc(cn(it.cc))} · ${SRCN[it.src]||'Infrabel'}</span><h2 class="dn" style="font-size:28px">${esc(it.title)}</h2><div class="dsub">${it.start&&it.type!=='tcr'?esc([dd2(it.start),dd2(it.end)].filter(Boolean).join(' – '))+' · ':''}${it.ts?'Gemeld '+esc(hfmt.format(new Date(it.ts))):''}${LANGN[it.lang]?' · origineel bericht in het '+LANGN[it.lang]:''}${it.type==='tcr'?esc([dd2(it.start),dd2(it.end)].filter(Boolean).join(' – ')):''}</div>
+  ${it.stations&&it.stations.length?`<div class="rt"><small style="color:var(--mut)">Getroffen ${it.stations.length>1?'traject':'station'}</small><b style="display:block;font:600 21px/1.2 'Barlow Condensed',sans-serif">${it.stations.map(esc).join(' – ')}</b>${it.line?`<small style="color:var(--mut)">Lijn ${esc(it.line)}</small>`:''}</div>`:it.line?`<div class="rt"><b>Lijn ${esc(it.line)}</b></div>`:''}
+  ${it.desc?`<p style="white-space:pre-line;margin:14px 0">${esc(it.desc)}</p>`:''}
+  ${it.type==='tcr'&&it.raw?`<dl class="g">${it.raw.map(([a,b])=>`<dt>${esc(a.replace(/_/g,' '))}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:''}
+  <div class="acts">${it.link?`<a class="btn pri" href="${esc(it.link)}" target="_blank" rel="noopener">Bericht bij ${esc(SRCN[it.src]||"de bron")}</a>`:''}${(it.links||[]).map(l=>`<a class="btn" href="${esc(l.link)}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join('')}</div>
+  ${!it.lines&&!it.point?'<p class="note">De plaats kon niet uit het bericht worden afgeleid, daarom staat dit bericht niet op de kaart.</p>':''}`}
+function ibHTML(){const d=IBS;
+  const lb=(k,txt,extra)=>`<button class="btn${LAY[k]?' pri':''}" data-act="${k}">${txt}${extra||''}</button>`;
+  return hinHTML()+`<h2>Spoornet</h2><div class="dsub">Kaartlagen van Infrabel. Zoom in om details te zien.</div>
+  <div class="acts">${lb('lines','Lijnnummers')}${lb('ow','Overwegen',d&&d.crossings?' ('+fmt(d.crossings)+')':'')}${lb('km','Kilometerpalen',KMP?' ('+fmt(KMP.length)+')':'')}${lb('etcs','ETCS / TVM')}${lb('punt','Technische punten',PNT?' ('+fmt(PNT.length)+')':'')}</div>
+  ${LAY.etcs?`<div class="bars" style="margin-top:10px">${Object.entries(ETCOL).map(([k,c])=>`<div class="bar" style="cursor:default"><span class="l"><i style="display:inline-block;width:22px;height:4px;border-radius:2px;background:${c};vertical-align:middle;margin-right:8px"></i>${esc(k)}</span></div>`).join('')}</div>`:''}
+  ${LAY.punt?`<p class="note" style="margin-top:10px"><b style="color:var(--acc)">◆</b> vertakking · <b style="color:#e0a020">◆</b> bloksein · <b style="color:#9b59d0">◆</b> netgrens · <b style="color:var(--mut)">◆</b> verbinding, bundel, dienstinstallatie, beweegbare brug. Namen verschijnen als je ver inzoomt.</p>`:''}
+  ${LAY.km?'<p class="note" style="margin-top:10px">Kilometerpalen verschijnen vanaf een gemeente-zoom; met lijnnummer en kilometer als je verder inzoomt.</p>':''}
+  <p class="note">Bron: Infrabel Open Data (CC0): lijnsecties, overwegen, kilometerpalen per lijn, ETCS-uitrusting per spoor en operationele punten. Seinposten zelf staan niet met hun ligging in de open data.</p>`}
+let BDIR='dep';
+const OCC={low:'rustig',medium:'gemiddeld druk',high:'druk'};
+function portHTML(){
+  const p=PI[view.port],d=PDET;if(!p)return'<div class="empty">Laden…</div>';
+  const top=`<div class="dtop"><button class="ib" data-act="back" aria-label="Terug">${ic.back}</button><span class="sp"></span><button class="ib" data-act="pcenter" aria-label="Centreren op station">${ic.tgt}</button></div>
+  <span class="tt"><i style="background:var(--ink)"></i>${d&&d.cls?esc(d.cls):'Station'}</span><h2 class="dn">${esc(p.name)}</h2><div class="dsub">${d&&d.nameFr&&d.nameFr!==p.name?esc(d.nameFr)+' · ':''}${p.n} trein${p.n===1?'':'en'} in of bij het station</div>`;
+  if(!d)return top+'<div class="empty">Vertrektijden laden…</div>';
+  const y=d.yd,B=(BDIR==='arr'?d.arr:d.dep)||[];
+  const seg=`<div class="acts" style="margin:14px 0 6px"><button class="btn${BDIR==='dep'?' pri':''}" data-act="bdir" data-v="dep">Vertrek (${(d.dep||[]).length})</button><button class="btn${BDIR==='arr'?' pri':''}" data-act="bdir" data-v="arr">Aankomst (${(d.arr||[]).length})</button></div>`;
+  return top+`${y?`<div class="kp" style="margin-top:16px"><div><b>${pc1(y.pct)}%</b><span>op tijd gisteren</span></div><div><b>+${pc1(y.avg)}</b><span>gem. vertraging (min)</span></div><div><b>${fmt(y.n)}</b><span>aankomsten gisteren</span></div><div><b>+${y.max}</b><span>grootste vertraging (min)</span></div></div>`:''}${seg}
+  <div class="lst">${B.map(x=>`<button data-ship="${esc(x.tripId||x.vid)}"${x.left?' style="opacity:.55"':''}><i style="background:var(--t-${CAT[x.cat]?CAT[x.cat][1]:'unk'})"></i><span>${esc(x.name)} ${BDIR==='arr'?'van '+esc(x.from||''):'→ '+esc(x.to||'')}<small>${x.track?`spoor <b style="${x.trackChanged?'color:var(--acc)':''}">${esc(x.track)}</b>${x.trackChanged?' (gewijzigd)':''}`:'spoor ?'}${x.occ?' · '+esc(OCC[x.occ]||x.occ):''}${x.left?' · '+(BDIR==='arr'?'aangekomen':'vertrokken'):''}</small></span><em>${x.cancelled?'<b style="color:var(--acc)">afgeschaft</b>':`${tm(x.sdep)}${x.delay>=1?`<br><b style="color:var(--acc)">+${x.delay} min</b>`:'<br>op tijd'}`}</em></button>`).join('')||`<div class="empty">${d.error?'Vertrektijden niet beschikbaar ('+esc(d.error)+')':'Geen treinen in het komende uur'}</div>`}</div>
+  <p class="note">Live vertrek- en aankomsttijden van de NMBS via iRail (api.irail.be).${y?' Stiptheid van gisteren via Infrabel Open Data.':''} Tik op een trein voor de volledige rit.</p>`}
+function portsList(){const v=($('#pq')?.value||'').trim().toLowerCase();const a=STS.filter(p=>!v||(p.name+' '+cn(p.cc)).toLowerCase().includes(v)).sort((a,b)=>b.n-a.n||b.size-a.size);const m=Math.max(1,...a.map(o=>o.n));
+  return a.map(o=>`<button class="bar" data-port="${o.id}"><span class="l">${esc(o.name)}&nbsp;<small style="color:var(--mut)">${esc(cn(o.cc))}</small></span><span class="n" style="font-weight:500;font-size:14px">${o.n} trein${o.n===1?'':'en'}${o.yd!=null?' · '+pc1(o.yd)+'%':''}</span><span class="k"><span style="width:${o.n/m*100}%;background:var(--acc)"></span></span></button>`).join('')||'<div class="empty">'+(STS.length?'Geen stations gevonden':'Laden…')+'</div>'}
+function folHTML(){if(!FOL.size)return'<div class="empty"><h2 style="margin-bottom:8px">Nog geen treinen gevolgd</h2>Open een trein en tik op de ster. Je krijgt een melding zodra hij aankomt.</div>';
+  return`<h2>${FOL.size} gevolgd</h2><div class="lst">${[...FOL].map(([id,n])=>{const d=FD.get(id),k=d&&d.cat||'oth',b=d&&d.stops&&d.stops[d.stops.length-1];return`<button data-ship="${esc(id)}"><i style="background:var(--t-${CAT[k][1]})"></i><span>${esc(n)}<small>${b?'→ '+esc(b.name):''}</small></span><em>${!d?'…':d.gone?'Rijdt niet meer':d.delay!=null?dtxt(d.delay):''}</em></button>`}).join('')}</div>`}
+function renderPanel(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',view.ship==null&&view.port==null&&view.yd==null&&view.hz==null&&view.tab===b.dataset.tab));
+  if(view.ship!=null)pc.innerHTML=shipHTML();
+  else if(view.port!=null)pc.innerHTML=portHTML();
+  else if(view.yd!=null)pc.innerHTML=ydHTML();
+  else if(view.hz!=null)pc.innerHTML=hzHTML();
+  else if(view.tab==='ov')pc.innerHTML=ovHTML();
+  else if(view.tab==='ib')pc.innerHTML=ibHTML();
+  else if(view.tab==='st')pc.innerHTML=stHTML();
+  else if(view.tab==='fol')pc.innerHTML=folHTML();
+  else{if(!$('#pq')){pc.innerHTML='<input class="inp" id="pq" type="search" placeholder="Zoek station of land" aria-label="Zoek station"><div class="bars" id="pl"></div>';$('#pq').oninput=()=>$('#pl').innerHTML=portsList()}$('#pl').innerHTML=portsList()}}
+let tickN=0;
+const clkf=new Intl.DateTimeFormat('nl-BE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+async function tick(){tickN++;$('#clk').innerHTML=esc(clkf.format(new Date()))+(lastOk?' · bijgewerkt '+ago(Math.round((Date.now()-lastOk)/1000)):'')+' · <a href="https://transitous.org/sources/" style="color:inherit">bronnen</a>';
+  if(tickN%15===0){if(view.ship!=null)await loadShip();if(view.port!=null)await loadPort()}if(view.yd!=null||view.hz!=null||((view.tab==='ib'||view.tab==='st')&&view.port==null&&view.ship==null)){if(view.tab==='st'&&view.port==null&&view.ship==null&&view.yd==null&&view.hz==null&&tickN%20===0)renderPanel()}else if(!(view.tab==='ov'&&tickN%2)&&view.ship==null)renderPanel();else if(view.ship!=null&&tickN%5===0)renderPanel()}
+setInterval(tick,1000);
+async function loadShip(){const id=view.ship;try{const d=await api('/api/train/'+encodeURIComponent(id));if(view.ship===id){DET=d;if(FOL.has(id))FD.set(id,d)}}catch(e){}}
+async function loadPort(){const c=view.port;try{const d=await api('/api/station/'+c);if(view.port===c)PDET=d}catch(e){}}
+function sheet(s){if(!mob())return;$('#panel').style.setProperty('--sh',{min:'110px',mid:'46%',max:'calc(100% - 50px)'}[s]);$('#panel').dataset.st=s}
+$('#hdl').onclick=()=>{const s=$('#panel').dataset.st||'mid';sheet(s==='min'?'mid':s==='mid'?'max':'min')};
+async function openShip(id,fly){view={ship:id};sel=id;selP=null;DET=null;renderPanel();sheet('mid');await loadShip();renderPanel();const d=DET;if(d&&!d.gone){const v=V.get(id);const lo=v?v.plo:d.lo,la=v?v.pla:d.la;if(lo!=null&&(fly||!v||!v.on)){F.types.add(d.cat||'oth');renderChips();goTo(lo,la,Math.max(tf.k,180))}}}
+async function openPort(c,fly){view={port:c};selP=c;sel=null;DET=null;PDET=null;renderPanel();sheet('mid');const p=PI[c];if(p&&(fly||p.sx==null))goTo(p.lon,p.lat,Math.max(tf.k,250));await loadPort();renderPanel()}
+let YDT=null;
+function hzBox(it){const P=[];if(it.point)P.push(it.point);for(const c of it.lines||[])for(let i=0;i<c.length;i+=2)P.push([c[i],c[i+1]]);if(!P.length)return null;const lo=P.map(p=>p[0]),la=P.map(p=>p[1]);return[Math.min(...lo)-.05,Math.min(...la)-.03,Math.max(...lo)+.05,Math.max(...la)+.03]}
+function openHz(id,fly){view={hz:id,tab:'ib'};selH=id;sel=null;selP=null;renderPanel();sheet('mid');const it=[...HIN.items,...HIN.tcr].find(x=>x.id===id);if(it&&it.type==='tcr'&&!LAY.tcr){LAY.tcr=true;$('#lTcr').checked=true}if(it&&fly){const b=hzBox(it);if(b)goBox(b,800)}}
+async function openYd(nr){view={yd:nr,tab:view.tab};YDT=null;renderPanel();try{YDT=await api('/api/infrabel/train/'+encodeURIComponent(nr))}catch(e){YDT={error:1}}renderPanel()}
+const back=()=>{selH=null;if(view.yd!=null||view.hz!=null){view={tab:'ib'};renderPanel();return}view={tab:'ov'};sel=null;selP=null;DET=null;pc.innerHTML='';renderPanel()};
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view={tab:b.dataset.tab};sel=null;selP=null;selH=null;DET=null;pc.innerHTML='';if(b.dataset.tab==='ib'){loadIB().then(renderPanel);loadHin().then(renderPanel)}renderPanel();if(b.dataset.tab==='fol')pollFol().then(renderPanel);if($('#panel').dataset.st==='min')sheet('mid')});
+pc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ship)openShip(b.dataset.ship,true);
+  else if(b.dataset.port)openPort(b.dataset.port,true);
+  else if(b.dataset.yd)openYd(b.dataset.yd);
+  else if(b.dataset.hz)openHz(b.dataset.hz,true);
+  else if(b.dataset.act==='hzc'){const it=[...HIN.items,...HIN.tcr].find(x=>x.id===view.hz);const bb=it&&hzBox(it);if(bb)goBox(bb,800)}
+  else if(b.dataset.act==='tcr'){LAY.tcr=!LAY.tcr;$('#lTcr').checked=LAY.tcr;renderPanel()}
+  else if(b.dataset.act==='gohin'){view={tab:'ib'};renderPanel();goBox(REG.BE[1],800)}
+  else if(b.dataset.act==='lines'){LAY.lines=!LAY.lines;$('#lLines').checked=LAY.lines;if(LAY.lines&&!IBL)loadLines();renderPanel()}
+  else if(['km','etcs','punt'].includes(b.dataset.act)){const k=b.dataset.act;LAY[k]=!LAY[k];$({km:'#lKm',etcs:'#lEtcs',punt:'#lPunt'}[k]).checked=LAY[k];if(LAY[k]){({km:loadKm,etcs:loadEtcs,punt:loadPunt})[k]();if(k!=='etcs'&&tf.k<70)goTo(4.4,50.85,k==='km'?90:60)}renderPanel()}
+  else if(b.dataset.act==='bdir'){BDIR=b.dataset.v;renderPanel()}
+  else if(b.dataset.act==='gost'){view={tab:'st'};renderPanel()}
+  else if(b.dataset.act==='ow'){LAY.ow=!LAY.ow;$('#lOw').checked=LAY.ow;if(LAY.ow){loadOw();goTo(4.4,50.85,Math.max(tf.k,60))}renderPanel()}
+  else if(b.dataset.type)togType(b.dataset.type);
+  else if(b.dataset.reg){F.reg=b.dataset.reg;countries();$('#fFlag').value=F.reg;renderChips();const cb=CTRY.find(c=>c.cc===F.reg);goBox(REG[F.reg]?REG[F.reg][1]:cb?[cb.b[0][0],cb.b[0][1],cb.b[1][0],cb.b[1][1]]:START,800)}
+  else if(b.dataset.act==='back')back();
+  else if(b.dataset.act==='fol'&&DET){const id=DET.id;FOL.has(id)?FOL.delete(id):(FOL.set(id,DET.name||'Trein'),FD.set(id,DET),toast('Je volgt nu '+(DET.name||'deze trein')));saveFol();renderPanel()}
+  else if(b.dataset.act==='center'&&DET){const v=V.get(DET.id);const lo=v?v.plo:DET.lo,la=v?v.pla:DET.la;if(lo!=null)goTo(lo,la,Math.max(tf.k,180))}
+  else if(b.dataset.act==='pcenter'){const p=PI[view.port];if(p)goTo(p.lon,p.lat,Math.max(tf.k,250))}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(view.ship!=null||view.port!=null)&&document.activeElement!==q)back()});
+saveFol();sheet('mid');badge();renderPanel();pollFol();
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "treinzicht-belgie",
+  "version": "1.0.0",
+  "description": "Treinzicht België — live treinen, vertrekborden, stiptheid en hinder op het Belgische spoor",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
