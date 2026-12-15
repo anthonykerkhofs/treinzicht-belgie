@@ -116,7 +116,6 @@ a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}
     <label class="chk"><input type="checkbox" id="lPunt">Technische punten (vertakkingen, blokseinen, …)</label>
     <label class="chk"><input type="checkbox" id="lOw">Overwegen</label>
     <label class="chk"><input type="checkbox" id="lClus">Groeperen bij uitzoomen</label>
-    <label class="chk"><input type="checkbox" id="lGrat" checked>Lengte- en breedtegraden</label>
   </div>
   <div id="attr">Spoornet: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, stijl <a href="http://www.openrailwaymap.org/" target="_blank" rel="noopener">OpenRailwayMap</a> (CC BY-SA 2.0)</div>
   <div id="time" class="ctl" aria-label="Status">
@@ -251,13 +250,14 @@ function badge(){const b=$('#badge');const st=conn==='down'?['Geen verbinding','
 const proj=d3.geoMercator().scale(1000/(2*Math.PI)).translate([500,500]);
 const cv=$('#map'),ctx=cv.getContext('2d'),probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
 let C={},W=0,H=0,dpr=1,tf=d3.zoomIdentity,land1=null,land5=null,sel=null,selP=null,hov=null,inView=0;
-const LAY={km:false,etcs:false,punt:false,orm:true,ports:true,clus:false,grat:true,lines:true,ow:false,hin:true,tcr:false};
+const LAY={grat:false,km:false,etcs:false,punt:false,orm:true,ports:true,clus:false,lines:true,ow:false,hin:true,tcr:false};
 function colors(){const g=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};for(const v of['--sea','--land','--coast','--grat','--ink','--bg','--acc','--mut'])C[v.slice(2)]=g(v);for(const k of CK)C[k]=g('--t-'+CAT[k][1])}
 colors();new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
 const gp=d3.geoPath(proj);
 const grat=new Path2D(gp(d3.geoGraticule().step([5,5]).extentMajor([[-180,-80],[180,85]])()));
 const ext=[proj([0,84])[1],proj([0,-72])[1]];
-const zoom=d3.zoom().translateExtent([[0,ext[0]],[1000,ext[1]]]).on('zoom',e=>{tf=e.transform;$('#tip').style.display='none'}).on('end',()=>later(400));
+const BEA=proj([1.6,52.0]),BEZ=proj([7.4,49.0]);
+const zoom=d3.zoom().translateExtent([[BEA[0],BEA[1]],[BEZ[0],BEZ[1]]]).on('zoom',e=>{tf=e.transform;$('#tip').style.display='none'}).on('end',()=>later(400));
 const zsel=d3.select(cv).call(zoom);
 const mob=()=>innerWidth<900;
 function inset(){return mob()?{l:0,t:56,r:0,b:$('#panel').offsetHeight}:{l:410,t:60,r:70,b:0}}
@@ -265,10 +265,11 @@ function goTo(lon,lat,k,dur=900){const p=proj([lon,lat]),i=inset();const cx=i.l+
 function goBox(b,d){const a=proj([b[0],b[3]]),c=proj([b[2],b[1]]),i=inset();goTo((b[0]+b[2])/2,(b[1]+b[3])/2,Math.min((W-i.l-i.r)/(c[0]-a[0]),(H-i.t-i.b)/(c[1]-a[1]))*.95,d)}
 const START=[2.5,49.45,6.45,51.55];
 let first=true;
-new ResizeObserver(()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;zoom.scaleExtent([Math.min(W/1000,H/(ext[1]-ext[0]))*.9,1500]).extent([[0,0],[W,H]]);if(first&&W){first=false;goBox(START,0);later(50)}}).observe(cv);
+new ResizeObserver(()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;zoom.scaleExtent([Math.max(W/(BEZ[0]-BEA[0]),H/(BEZ[1]-BEA[1])),1500]).extent([[0,0],[W,H]]);if(first&&W){first=false;goBox(START,0);later(50)}}).observe(cv);
 const ISO={'008':'AL','020':'AD','040':'AT','112':'BY','056':'BE','070':'BA','100':'BG','191':'HR','196':'CY','203':'CZ','208':'DK','233':'EE','246':'FI','250':'FR','276':'DE','300':'GR','348':'HU','352':'IS','372':'IE','380':'IT','428':'LV','438':'LI','440':'LT','442':'LU','470':'MT','498':'MD','492':'MC','499':'ME','528':'NL','807':'MK','578':'NO','616':'PL','620':'PT','642':'RO','643':'RU','674':'SM','688':'RS','703':'SK','705':'SI','724':'ES','752':'SE','756':'CH','792':'TR','804':'UA','826':'GB','336':'VA'};
-let BORD=null,CTRY=[];const CCC=new Map();
-fetch('countries-50m.json').then(r=>r.json()).then(t=>{BORD=new Path2D(gp(topojson.mesh(t,t.objects.countries,(a,b)=>a!==b)));CTRY=topojson.feature(t,t.objects.countries).features.filter(f=>ISO[f.id]||f.properties.name==='Kosovo').map(f=>({cc:ISO[f.id]||'XK',f,b:d3.geoBounds(f)}));CCC.clear()}).catch(()=>{});
+let BORD=null,CTRY=[],BEF=null,BEP=null;const CCC=new Map();
+const inBE=(lo,la)=>lo>2.5&&lo<6.45&&la>49.45&&la<51.55&&(!BEF||d3.geoContains(BEF,[lo,la]));
+fetch('countries-50m.json').then(r=>r.json()).then(t=>{BORD=new Path2D(gp(topojson.mesh(t,t.objects.countries,(a,b)=>a!==b)));const FS=topojson.feature(t,t.objects.countries).features;BEF=FS.find(f=>f.id==='056');if(BEF)BEP=new Path2D(gp(BEF));CTRY=FS.filter(f=>ISO[f.id]||f.properties.name==='Kosovo').map(f=>({cc:ISO[f.id]||'XK',f,b:d3.geoBounds(f)}));CCC.clear()}).catch(()=>{});
 function ccAt(id,lo,la){if(CCC.has(id))return CCC.get(id);if(!CTRY.length)return'';let r='';for(const c of CTRY){const b=c.b;if(lo<b[0][0]||lo>b[1][0]||la<b[0][1]||la>b[1][1])continue;if(d3.geoContains(c.f,[lo,la])){r=c.cc;break}}CCC.set(id,r);return r}
 Promise.all(['land-110m.json','land-50m.json'].map((u,i)=>fetch(u).then(r=>r.json()).then(t=>{const p=new Path2D(gp(topojson.feature(t,t.objects.land)));if(i)land5=p;else{land1=p;const l=$('#load');if(l)l.remove()}}))).catch(()=>{const l=$('#load');if(l)l.textContent='Kaart kon niet laden'});
 
@@ -288,10 +289,11 @@ function drawTiles(t){const zt=Math.max(2,Math.min(18,Math.round(Math.log2(1000*
 function draw(){
   const t=tf,z=t.k/1.4,T=Date.now();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.sea;ctx.fillRect(0,0,W,H);
   ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.k,t.k);
-  if(LAY.grat){ctx.strokeStyle=C.grat;ctx.lineWidth=1/t.k;ctx.stroke(grat)}
-  const lp=z>2.5&&land5?land5:land1;if(lp){ctx.fillStyle=C.land;ctx.fill(lp);ctx.strokeStyle=C.coast;ctx.lineWidth=.9/t.k;ctx.stroke(lp)}
-  if(BORD){ctx.strokeStyle=C.ink;ctx.globalAlpha=.55;ctx.lineWidth=(z<10?1.1:1.8)/t.k;ctx.setLineDash([]);ctx.stroke(BORD);ctx.globalAlpha=1}
+  // Alleen België: buurlanden als vlakke achtergrond, België zelf als land; spoorlagen binnen de grens
+  const lp=z>2.5&&land5?land5:land1;if(lp){ctx.fillStyle=C.grat;ctx.fill(lp)}
+  if(BEP){ctx.fillStyle=C.land;ctx.fill(BEP);ctx.save();ctx.clip(BEP)}
   if(LAY.orm)drawTiles(t);
+  if(BEP){ctx.restore();ctx.strokeStyle=C.ink;ctx.globalAlpha=.7;ctx.lineWidth=(z<10?1.6:2.4)/t.k;ctx.stroke(BEP);ctx.globalAlpha=1}
   if(LAY.etcs&&ETC){ctx.lineCap='round';for(const [k,P] of ETC){ctx.strokeStyle=ETCOL[k]||C.mut;ctx.globalAlpha=.85;ctx.lineWidth=(z<15?2:z<60?3:4)/t.k;ctx.stroke(P)}ctx.globalAlpha=1;ctx.lineCap='butt'}
   if(LAY.lines&&IBL&&!LAY.orm){ctx.strokeStyle=C.mut;ctx.globalAlpha=z<15?.45:.7;ctx.lineWidth=(z<15?.8:z<60?1.3:2)/t.k;ctx.stroke(IBL);ctx.globalAlpha=1}
   {const lw=Math.max(3,Math.min(7,z*.12));for(const it of [...(LAY.tcr?HIN.tcr:[]),...(LAY.hin?HIN.items:[])]){const h=HP.get(it.id);if(!h)continue;const on=selH===it.id,col=it.type==='disturbance'?C.acc:it.type==='planned'?C.cargo:C.mut;ctx.lineCap='round';ctx.strokeStyle=col;ctx.globalAlpha=on?.35:.18;ctx.lineWidth=(lw*3)/t.k;ctx.setLineDash([]);ctx.stroke(h.P);ctx.globalAlpha=1;ctx.lineWidth=(on?lw+2:lw)/t.k;if(it.type!=='disturbance')ctx.setLineDash([10/t.k,7/t.k]);ctx.stroke(h.P);ctx.setLineDash([]);ctx.lineCap='butt'}}
@@ -348,10 +350,10 @@ let tmr=null,busy=false;
 function later(ms){clearTimeout(tmr);tmr=setTimeout(poll,ms)}
 async function poll(){if(!W)return;clearTimeout(tmr);tmr=setTimeout(poll,8000);if(busy)return;busy=true;
   try{const j=await api(`/api/trains?bbox=${viewBox().join(',')}`);const T=Date.now(),M=new Map();
-    for(const a of j.v)M.set(a[0],{id:a[0],lo:a[1],la:a[2],v:a[3],b:a[4],name:a[5],k:a[6],cc:a[10]?(ccAt(a[0],a[1],a[2])||a[7]):a[7],delay:a[8],t0:T-a[9]*1000,est:a[10],to:a[11]});
+    for(const a of j.v)if(inBE(a[1],a[2]))M.set(a[0],{id:a[0],lo:a[1],la:a[2],v:a[3],b:a[4],name:a[5],k:a[6],cc:a[10]?(ccAt(a[0],a[1],a[2])||a[7]):a[7],delay:a[8],t0:T-a[9]*1000,est:a[10],to:a[11]});
     if(CCC.size>20000)CCC.clear();countries();
     V=M;conn='live';lastOk=T}catch(e){conn='down'}busy=false;badge()}
-let VB=null;async function pollAll(){try{const j=await api('/api/trains?bbox=2.5,49.45,6.45,51.55');VB=j.v.map(a=>({id:a[0],lo:a[1],la:a[2],name:a[5],k:a[6],delay:a[8],to:a[11]}))}catch(e){}}
+let VB=null;async function pollAll(){try{const j=await api('/api/trains?bbox=2.5,49.45,6.45,51.55');VB=j.v.filter(a=>inBE(a[1],a[2])).map(a=>({id:a[0],lo:a[1],la:a[2],name:a[5],k:a[6],delay:a[8],to:a[11]}))}catch(e){}}
 setInterval(pollAll,60000);setTimeout(pollAll,3000);
 async function pollStatus(){try{STAT=await api('/api/status')}catch(e){STAT=null;conn='down'}badge()}
 async function pollPorts(){try{const a=await api('/api/stations');const old=PI;STS=a.map(r=>({id:r[0],name:r[1],cc:r[2],lat:r[3],lon:r[4],size:r[5],n:r[6],yd:r[7],sx:null,sy:null})).sort((a,b)=>b.size-a.size);PI=Object.fromEntries(STS.map(p=>[p.id,p]))}catch(e){}}
@@ -394,7 +396,7 @@ $('#fSp').oninput=e=>{F.min=+e.target.value;$('#fSpV').textContent=F.min;renderC
 $('#fReset').onclick=()=>{F.types=new Set(CK);F.stat='all';F.reg='all';F.min=0;$('#fStat').value='all';$('#fFlag').value='all';$('#fSp').value=0;$('#fSpV').textContent=0;renderChips()};
 $('#fClose').onclick=closePops;
 $('#zl').onclick=()=>{$('#fpop').classList.remove('on');$('#lpop').classList.toggle('on')};
-$('#lPorts').onchange=e=>setLay('ports',e.target.checked);$('#lOrm').onchange=e=>setLay('orm',e.target.checked);$('#lHin').onchange=e=>LAY.hin=e.target.checked;$('#lTcr').onchange=e=>LAY.tcr=e.target.checked;$('#lLines').onchange=e=>{LAY.lines=e.target.checked;if(LAY.lines&&!IBL)loadLines()};$('#lOw').onchange=e=>{LAY.ow=e.target.checked;if(LAY.ow)loadOw()};$('#lKm').onchange=e=>{LAY.km=e.target.checked;if(LAY.km)loadKm();renderPanel()};$('#lEtcs').onchange=e=>{LAY.etcs=e.target.checked;if(LAY.etcs)loadEtcs();renderPanel()};$('#lPunt').onchange=e=>{LAY.punt=e.target.checked;if(LAY.punt)loadPunt();renderPanel()};$('#lClus').onchange=e=>LAY.clus=e.target.checked;$('#lGrat').onchange=e=>LAY.grat=e.target.checked;
+$('#lPorts').onchange=e=>setLay('ports',e.target.checked);$('#lOrm').onchange=e=>setLay('orm',e.target.checked);$('#lHin').onchange=e=>LAY.hin=e.target.checked;$('#lTcr').onchange=e=>LAY.tcr=e.target.checked;$('#lLines').onchange=e=>{LAY.lines=e.target.checked;if(LAY.lines&&!IBL)loadLines()};$('#lOw').onchange=e=>{LAY.ow=e.target.checked;if(LAY.ow)loadOw()};$('#lKm').onchange=e=>{LAY.km=e.target.checked;if(LAY.km)loadKm();renderPanel()};$('#lEtcs').onchange=e=>{LAY.etcs=e.target.checked;if(LAY.etcs)loadEtcs();renderPanel()};$('#lPunt').onchange=e=>{LAY.punt=e.target.checked;if(LAY.punt)loadPunt();renderPanel()};$('#lClus').onchange=e=>LAY.clus=e.target.checked;
 function closePops(){document.querySelectorAll('.pop').forEach(p=>p.classList.remove('on'))}
 $('#rf').onclick=()=>{poll();pollStatus();pollPorts()};
 
@@ -440,7 +442,7 @@ function ovHTML(){
   return`${nD?`<button class="btn" data-act="gohin" style="width:100%;justify-content:flex-start;margin-bottom:14px;border-color:var(--acc)"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 2 19 18H1z" fill="var(--acc)"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>${nD} storing${nD===1?'':'en'} op het spoor</button>`:''}
   <div class="kp"><div><b>${fmt(inView)}</b><span>treinen in beeld</span></div><div><b>${fmt(mov)}</b><span>rijdend</span></div><div><b style="color:${N?pctc(N.pct):'inherit'}">${N?pc1(N.pct.toFixed(1))+'%':'—'}</b><span>stiptheid vandaag (Infrabel)</span></div><div><b style="color:${L.n?pctc(L.ok/L.n*100):'inherit'}">${L.n?pc1((L.ok/L.n*100).toFixed(1))+'%':'—'}</b><span>nu op tijd (op de kaart)</span></div></div>
   <button class="btn" data-act="gost" style="width:100%;margin:10px 0 4px">Alle stiptheidscijfers</button>
-  <h2>${STAT?fmt(STAT.tr.trains)+' treinen':'Verbinden met server…'}</h2><div class="dsub">${STAT?'positie berekend uit dienstregeling en realtime vertraging':''}${STAT&&STAT.tr.error?`<br><b style="color:var(--acc)">${esc(STAT.tr.error)}</b>`:''}</div>
+  <h2>${VB?fmt(VB.length)+' treinen rijden nu in België':STAT?'Treinen laden…':'Verbinden met server…'}</h2><div class="dsub">${STAT?'positie berekend uit dienstregeling en realtime vertraging':''}${STAT&&STAT.tr.error?`<br><b style="color:var(--acc)">${esc(STAT.tr.error)}</b>`:''}</div>
   <h3 class="s">Per type · tik om te filteren</h3><div class="bars">${CK.map(k=>bar(CAT[k][0],`var(--t-${CAT[k][1]})`,ty[k]||0,tmx,`data-type="${k}"`,!F.types.has(k))).join('')}</div>
   <p class="note">${SRC}</p>`}
 function stHTML(){const N=STP&&STP.now,L=liveStats(),U=(STP&&STP.uur)||[],R=(STP&&STP.rt)||[],y=IBS&&IBS.yday;

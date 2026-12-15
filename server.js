@@ -359,7 +359,7 @@ http.createServer(async (req, res) => {
     if (p.startsWith('/api/infrabel/train/')) { const t = IB.trains.get(p.slice(20)); return send(req, res, t ? { date: IB.date, ...t, from: nl(t.from), to: nl(t.to), stops: nlStops(t.stops) } : { error: 'onbekend' }); }
     if (p === '/api/search') {
       const q = (u.searchParams.get('q') || '').trim().toLowerCase().replace(/\s+/g, ' '), out = [];
-      if (q.length >= 2) for (const t of allTrains()) { if ((t.name + ' ' + t.to).toLowerCase().includes(q)) { out.push([t.id, t.name, t.cat, t.cc, t.to]); if (out.length >= 14) break; } }
+      if (q.length >= 2) for (const t of allTrains()) { if (t.lo < 2.5 || t.lo > 6.45 || t.la < 49.45 || t.la > 51.55) continue; if ((t.name + ' ' + t.to).toLowerCase().includes(q)) { out.push([t.id, t.name, t.cat, t.cc, t.to]); if (out.length >= 14) break; } }
       return send(req, res, out);
     }
     if (p === '/api/status') {
