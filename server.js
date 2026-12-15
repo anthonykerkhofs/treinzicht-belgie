@@ -247,7 +247,7 @@ function nl(name) {
 const nlStops = st => st.map(x => [nl(x[0]), ...x.slice(1)]);
 const alertsOf = arr => { const out = [], seen = new Set(); for (const a of arr || []) { if (!a || !a.headerText) continue; const k = a.headerText + '|' + (a.descriptionText || ''); if (seen.has(k)) continue; seen.add(k); out.push({ h: a.headerText, d: a.descriptionText || '', url: a.url || null, effect: a.effect || null }); } return out.slice(0, 8); };
 function ydTrain(name, stops) {
-  const m = /(\d{2,5})\s*$/.exec(name || ''); if (!m) return null;
+  const m = /(\d{2,5})\)?\s*$/.exec(name || ''); if (!m) return null;
   const t = IB.trains.get(m[1]); if (!t) return null;
   if (stops && stops.length) { const keys = new Set(t.stops.map(s => ibKey(s[0]))); if (!stops.some(s => keys.has(ibKey(s.name)))) return null; }
   return { date: IB.date, nr: t.nr, rel: t.rel, dir: t.dir, final: t.final, stops: nlStops(t.stops) };
@@ -256,7 +256,7 @@ function ydTrain(name, stops) {
 let NRM = new Map(), NRT = 0;
 function trainByNr(nr) {
   if (!nr) return null;
-  if (now() - NRT > 30000) { NRM = new Map(); for (const t of SEG.values()) { const m = /(\d{2,5})\s*$/.exec(t.name || ''); if (m) NRM.set(m[1], t.id); } NRT = now(); }
+  if (now() - NRT > 30000) { NRM = new Map(); for (const t of SEG.values()) { const m = /(\d{2,5})\)?\s*$/.exec(t.name || ''); if (m) NRM.set(m[1], t.id); } NRT = now(); }
   return NRM.get(String(nr)) || null;
 }
 const BOARD = new Map();
