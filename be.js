@@ -166,3 +166,28 @@ export async function liveTick() {
   } finally { LIVE.busy = false; }
 }
 export const live = () => ({ cancelled: LIVE.cancelled, platform: LIVE.platform, late: LIVE.late, t: LIVE.t, stations: LIVE.n || 0, of: GROOT.length });
+
+/* ---------- Mijn traject: volgende verbindingen tussen twee stations (iRail) ---------- */
+const ROUTE = new Map();
+const leg = x => x && ({
+  station: x.station, sdep: iso(x.time), dep: iso(+x.time + (+x.delay || 0)), delay: Math.round((+x.delay || 0) / 60),
+  track: x.platform || '', trackChanged: x.platforminfo && x.platforminfo.normal === '0', cancelled: x.canceled === '1',
+  name: (x.vehicleinfo && x.vehicleinfo.shortname) || (x.vehicle || '').replace('BE.NMBS.', ''), vid: x.vehicle ? 'irail:' + x.vehicle.replace('BE.NMBS.', '') : null,
+  cat: CAT((x.vehicleinfo && x.vehicleinfo.type) || ''), dir: x.direction && x.direction.name
+});
+export async function route(from, to) {
+  const k = from + '|' + to, c = ROUTE.get(k);
+  if (c && Date.now() - c.t < 60000) return c.d;
+  const j = await irail(`connections/?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&results=6`);
+  const d = (j.connection || []).map(c => {
+    const vias = (c.vias && c.vias.via) || [];
+    return {
+      dep: leg(c.departure), arr: leg(c.arrival), dur: Math.round((+c.duration || 0) / 60),
+      transfers: vias.length, vias: vias.map(v => ({ station: v.station, arr: leg(v.arrival), dep: leg(v.departure), wait: Math.round((+v.timebetween || 0) / 60) })),
+      alerts: ((c.alerts && c.alerts.alert) || []).map(a => a.header).filter(Boolean).slice(0, 3)
+    };
+  });
+  ROUTE.set(k, { d, t: Date.now() });
+  if (ROUTE.size > 200) ROUTE.delete(ROUTE.keys().next().value);
+  return d;
+}

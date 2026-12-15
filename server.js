@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { STATIONS } from './stations.js';
 import { IB, startInfrabel, setUA, ibKey } from './infrabel.js';
 import { setupHinder, startHinder, hinder } from './hinder.js';
-import { setupBE, liveboard, vehicle, stiptheid, kmPalen, etcs, punten, beCat, liveTick, live, SRC } from './be.js';
+import { setupBE, liveboard, vehicle, stiptheid, kmPalen, etcs, punten, beCat, liveTick, live, SRC, route as beRoute } from './be.js';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const PUB = existsSync(join(DIR, 'public', 'index.html')) ? join(DIR, 'public') : DIR;
@@ -315,8 +315,9 @@ http.createServer(async (req, res) => {
       catch (e) { return send(req, res, { board: [], yd, error: e.message }); }
     }
     if (p === '/api/hinder') { const h = await hinder(); return send(req, res, { items: h.items, tcr: h.tcr, err: h.err || null, tcrErr: h.tcrErr, t: h.t }); }
-    if (p === '/api/infrabel') return send(req, res, { date: IB.date, yday: IB.yday && { ...IB.yday, worstT: IB.yday.worstT.map(t => ({ ...t, from: nl(t.from), to: nl(t.to) })), worstS: IB.yday.worstS.map(x => ({ ...x, name: nl(x.name) })) }, months: IB.months, incidents: IB.incidents, stations: IB.points.length, lines: IB.lines ? IB.lines.length : 0, crossings: IB.crossings ? IB.crossings.length : 0, err: IB.err, loadedAt: IB.loadedAt });
+    if (p === '/api/infrabel') return send(req, res, { perLine: (IB.perLine || []).map(l => ({ ...l, via: l.via.map(nl) })), date: IB.date, yday: IB.yday && { ...IB.yday, worstT: IB.yday.worstT.map(t => ({ ...t, from: nl(t.from), to: nl(t.to) })), worstS: IB.yday.worstS.map(x => ({ ...x, name: nl(x.name) })) }, months: IB.months, incidents: IB.incidents, stations: IB.points.length, lines: IB.lines ? IB.lines.length : 0, crossings: IB.crossings ? IB.crossings.length : 0, err: IB.err, loadedAt: IB.loadedAt });
     if (p === '/api/infrabel/lines') return send(req, res, IB.lines || [], undefined, 'public, max-age=3600');
+    if (p === '/api/be/route') { const f = u.searchParams.get('from') || '', t = u.searchParams.get('to') || ''; if (!f || !t) return send(req, res, { error: 'kies twee stations' }); try { const c = await beRoute(f, t); for (const x of c) for (const l of [x.dep, ...x.vias.map(v => v.dep)]) if (l) { const id = trainByNr(l.name.replace(/\D+/g, '')) || linked(l.name.replace(/\D+/g, '')); if (id) l.tripId = id; } return send(req, res, { from: f, to: t, c }); } catch (e) { return send(req, res, { error: e.message }); } }
     if (p === '/api/be/live') { const L = live(); for (const k of ['cancelled', 'platform', 'late']) L[k] = L[k].map(x => ({ ...x, tripId: trainByNr(x.nr) || linked(x.nr) || undefined })); return send(req, res, L); }
     if (p === '/api/stipt') { try { return send(req, res, await stiptheid()); } catch (e) { return send(req, res, { error: e.message }); } }
     if (p === '/api/be/km' || p === '/api/be/etcs' || p === '/api/be/punten') { try { return send(req, res, await ({ km: kmPalen, etcs, punten })[p.slice(8)](), undefined, 'public, max-age=3600'); } catch (e) { return send(req, res, { error: e.message }); } }

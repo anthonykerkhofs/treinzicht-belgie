@@ -11,6 +11,8 @@ Zusterproject van Treinzicht (heel Europa).
 | Vertrek- en aankomstborden per station (spoor, spoorwijziging, vertraging, afschaffing, drukte) | NMBS via iRail (api.irail.be) | per station, 1 minuut bewaard |
 | Volledige rit van een trein | NMBS via iRail | bij openen |
 | Afgeschafte treinen, spoorwijzigingen en grote vertragingen in de 20 drukste stations | NMBS via iRail | 5 stations per 75 seconden, zolang iemand kijkt |
+| Mijn traject: volgende treinen tussen twee stations (vertraging, spoor, overstappen) | NMBS via iRail | elke minuut |
+| Stiptheid per spoorlijn (gisteren) | Infrabel Open Data, ruwe gegevens D-1 | dagelijks |
 | Favoriete stations (vastpinnen met de ster) | op je eigen toestel bewaard | – |
 | Meldingen voor gevolgde treinen (vertraging, afschaffing, overgeslagen halte, spoorwijziging, aankomst) | op je eigen toestel, zolang Treinzicht open is | elke minuut |
 | Stiptheid vandaag (nationaal, per uur) | Infrabel Open Data: realtime stiptheid | elke 10 minuten bij Infrabel |

@@ -49,7 +49,7 @@ async function loadPoints() {
 const secs = t => { const m = /^(\d{1,2}):(\d{2}):?(\d{2})?/.exec(t || ''); return m ? +m[1] * 3600 + +m[2] * 60 + +(m[3] || 0) : null; };
 async function loadD1() {
   const rows = csv(await (await fetchT(`${BASE}/ruwe-gegevens-van-stiptheid-d-1/exports/csv?delimiter=%2C`, 240000)).text());
-  const trains = new Map(), st = new Map();
+  const trains = new Map(), st = new Map(), ln = new Map();
   let date = null, n = 0, ok = 0, sum = 0;
   for (const r of rows) {
     const nr = String(r.train_no || '').trim(); if (!nr) continue;
@@ -64,6 +64,8 @@ async function loadD1() {
       if (!s) { s = { name, n: 0, ok: 0, sum: 0, max: 0 }; st.set(k, s); }
       s.n++; if (da < 360) s.ok++; s.sum += Math.max(0, da); s.max = Math.max(s.max, da);
       n++; if (da < 360) ok++; sum += Math.max(0, da);
+      const L = String(r.line_no_arr || '').trim();
+      if (L) { let l = ln.get(L); if (!l) { l = { line: L, n: 0, ok: 0, sum: 0, st: new Map() }; ln.set(L, l); } l.n++; if (da < 360) l.ok++; l.sum += Math.max(0, da); l.st.set(name, (l.st.get(name) || 0) + 1); }
     }
   }
   const finals = [];
@@ -78,7 +80,9 @@ async function loadD1() {
   const fOk = finals.filter(t => t.final < 6).length;
   const worstT = finals.sort((a, b) => b.final - a.final).slice(0, 10).map(t => ({ nr: t.nr, rel: t.rel, from: t.from, to: t.to, min: t.final }));
   const worstS = [...st.values()].filter(s => s.n >= 25).map(s => ({ name: s.name, n: s.n, pct: Math.round(s.ok / s.n * 1000) / 10, avg: Math.round(s.sum / s.n / 6) / 10 })).sort((a, b) => a.pct - b.pct).slice(0, 10);
-  IB.trains = trains; IB.stations = st; IB.date = date;
+  // Stiptheid per spoorlijn (aankomsten op die lijn), met de drukste stations als herkenning
+  const lines = [...ln.values()].filter(l => l.n >= 40).map(l => ({ line: l.line, n: l.n, pct: Math.round(l.ok / l.n * 1000) / 10, avg: Math.round(l.sum / l.n / 6) / 10, via: [...l.st.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]) })).sort((a, b) => a.pct - b.pct);
+  IB.trains = trains; IB.stations = st; IB.date = date; IB.perLine = lines;
   IB.yday = { date, trains: trains.size, arrivals: n, pct: n ? Math.round(ok / n * 1000) / 10 : null, avg: n ? Math.round(sum / n / 6) / 10 : null, finalPct: finals.length ? Math.round(fOk / finals.length * 1000) / 10 : null, worstT, worstS };
 }
 
