@@ -75,6 +75,18 @@ const DTH = { 'Digitraffic-User': `Treinzicht/1.0` };
 /* ---------- Treinen: Transitous ---------- */
 // De server haalt alleen de gebieden op die iemand op de kaart bekijkt (in vakken), om de bron te sparen.
 const BEBOX = [49.45, 2.5, 51.55, 6.45];
+// Tramgebieden van De Lijn: Antwerpen, Gent, kust
+const TRAMBOX = [[51.13, 4.28, 51.31, 4.56], [50.98, 3.62, 51.12, 3.83], [51.05, 2.52, 51.40, 3.32]];
+// Tramnet: opgebouwd uit de stukjes tussen haltes die de trams afleggen (geen extra opvragingen nodig)
+const TNET = new Map(); // lijn -> {line, col, segs: Map(key -> coords plat)}
+function tramNet(line, col, a, b, pts) {
+  let L = TNET.get(line); if (!L) { L = { line, col: col || null, segs: new Map() }; TNET.set(line, L); }
+  if (col && !L.col) L.col = col;
+  const k = [a, b].sort().join('>'); if (L.segs.has(k) || pts.length < 2) return;
+  const o = []; let lx = 1e9, ly = 1e9;
+  pts.forEach((q, i) => { if (i === 0 || i === pts.length - 1 || Math.abs(q[0] - lx) + Math.abs(q[1] - ly) > 0.0002) { o.push(Math.round(q[0] * 1e5) / 1e5, Math.round(q[1] * 1e5) / 1e5); lx = q[0]; ly = q[1]; } });
+  L.segs.set(k, o);
+}
 const EVERY = (+process.env.TRANSITOUS_EVERY || 60) * 1000, MAXT = +process.env.TRANSITOUS_MAX_TILES || 10;
 const FINE = { dlat: 2.5, dlon: 3.5, zoom: +process.env.TRANSITOUS_ZOOM || 8, tag: 'f' }, COARSE = { dlat: 7.5, dlon: 10.5, zoom: 6, tag: 'c' };
 const VIEWS = [], TF = new Map();
@@ -129,6 +141,29 @@ async function trUpdate() {
       ST.tr.err = null;
     } catch (e) { ST.tr.err = 'Transitous: ' + e.message; TF.set(tile.key, now() - EVERY / 2); }
     await sleep(1200);
+  }
+  // Trams van De Lijn (Antwerpen, Gent, Kusttram): enkel die van De Lijn, op detailniveau 11
+  if (active() && t0 - (TF.get('tram') || 0) >= EVERY) {
+    TF.set('tram', t0);
+    for (const box of TRAMBOX) {
+      try {
+        const list = await trFetchTile({ box, zoom: 11 }, t0);
+        for (const g of list) {
+          if (g.mode !== 'TRAM' || !g.polyline) continue;
+          const ti = (g.trips && g.trips[0]) || {}, id = ti.tripId; if (!id || !/delijn/i.test(id)) continue;
+          const ln = String(ti.displayName || ti.routeShortName || '').replace(/^T(?=\d)/, 'T');
+          let t = SEG.get(id);
+          if (!t) { t = { id, src: 'tr', name: 'Tram ' + ln, line: ln, col: g.routeColor || null, cat: 'tram', cc: 'BE', segs: [] }; SEG.set(id, t); }
+          const dep = Date.parse(g.departure), arr = Date.parse(g.arrival);
+          if (t.segs.some(x => x.dep === dep && x.from === g.from.name)) continue;
+          const pts = decode(g.polyline, 5);
+          t.segs.push({ dep, arr, sdep: Date.parse(g.scheduledDeparture), sarr: Date.parse(g.scheduledArrival), rt: !!g.realTime, from: g.from.name, to: g.to.name, geo: withLen(pts) });
+          t.segs.sort((a, b) => a.dep - b.dep);
+          tramNet(ln, g.routeColor, g.from.name, g.to.name, pts);
+        }
+      } catch (e) { ST.tr.err = 'Transitous (tram): ' + e.message; }
+      await sleep(1200);
+    }
   }
   for (const [id, t] of SEG) { t.segs = t.segs.filter(x => x.arr > t0 - 5 * 60 * 1000); if (!t.segs.length) SEG.delete(id); }
   if (got) { ST.tr.ok++; ST.tr.last = now(); }
@@ -203,14 +238,14 @@ function ydTrain(name, stops) {
 let NRM = new Map(), NRT = 0;
 function trainByNr(nr) {
   if (!nr) return null;
-  if (now() - NRT > 30000) { NRM = new Map(); for (const t of SEG.values()) { const m = /(\d{2,5})\)?\s*$/.exec(t.name || ''); if (m) NRM.set(m[1], t.id); } NRT = now(); }
+  if (now() - NRT > 30000) { NRM = new Map(); for (const t of SEG.values()) { if (t.cat === 'tram') continue; const m = /(\d{2,5})\)?\s*$/.exec(t.name || ''); if (m) NRM.set(m[1], t.id); } NRT = now(); }
   return NRM.get(String(nr)) || null;
 }
 // Koppelen zonder treinnummer: zelfde station (binnen 1,5 km) en dezelfde geplande tijd (±90 s)
 const LINK = new Map(); // treinnummer -> {id, t}
 function matchSeg(lon, lat, ts, arr) {
   if (!ts || isNaN(ts)) return null;
-  for (const t of SEG.values()) for (const g of t.segs) {
+  for (const t of SEG.values()) if (t.cat !== 'tram') for (const g of t.segs) {
     const tt = arr ? g.sarr : g.sdep, p = arr ? g.geo.pts[g.geo.pts.length - 1] : g.geo.pts[0];
     if (Math.abs(tt - ts) <= 90000 && p && km(p, [lon, lat]) < 1.5) return t.id;
   }
@@ -271,7 +306,7 @@ async function detail(id) {
   const cur = a && a.g;
   const yd = ydTrain(L.displayName || L.routeShortName || (t && t.name) || '', stops);
   const alerts = alertsOf(legs.flatMap(l => [...(l.alerts || []), ...((l.intermediateStops || []).flatMap(p => p.alerts || [])), ...(l.from.alerts || []), ...(l.to.alerts || [])]));
-  return { alerts, yd, id, src: 'tr', gps: false, name: L.displayName || L.routeShortName || (t && t.name) || '', longName: L.routeLongName || '', headsign: nl(L.headsign || ''), agency: L.agencyName || '', cat: beCat(L.displayName || L.routeShortName || (t && t.name) || '', MODE[L.mode] || (t && t.cat)), cc: t ? t.cc : '', lo: a ? a.p[0] : null, la: a ? a.p[1] : null, delay: cur && cur.rt ? Math.round((cur.dep - cur.sdep) / 60000) : null, rt: !!(cur && cur.rt), cancelled: !!L.cancelled, between: cur ? [nl(cur.from), nl(cur.to)] : null, stops, route: geo.length > 600 ? geo.filter((_, i) => i % Math.ceil(geo.length / 600) === 0) : geo };
+  return { alerts, yd, id, src: 'tr', gps: false, name: t && t.cat === 'tram' ? t.name : (L.displayName || L.routeShortName || (t && t.name) || ''), longName: L.routeLongName || '', headsign: nl(L.headsign || ''), agency: L.agencyName || '', cat: beCat(L.displayName || L.routeShortName || (t && t.name) || '', MODE[L.mode] || (t && t.cat)), cc: t ? t.cc : '', lo: a ? a.p[0] : null, la: a ? a.p[1] : null, delay: cur && cur.rt ? Math.round((cur.dep - cur.sdep) / 60000) : null, rt: !!(cur && cur.rt), cancelled: !!L.cancelled, between: cur ? [nl(cur.from), nl(cur.to)] : null, stops, route: geo.length > 600 ? geo.filter((_, i) => i % Math.ceil(geo.length / 600) === 0) : geo };
 }
 
 /* ---------- HTTP ---------- */
@@ -318,6 +353,7 @@ http.createServer(async (req, res) => {
     if (p === '/api/infrabel') return send(req, res, { perLine: (IB.perLine || []).map(l => ({ ...l, via: l.via.map(nl) })), date: IB.date, yday: IB.yday && { ...IB.yday, worstT: IB.yday.worstT.map(t => ({ ...t, from: nl(t.from), to: nl(t.to) })), worstS: IB.yday.worstS.map(x => ({ ...x, name: nl(x.name) })) }, months: IB.months, incidents: IB.incidents, stations: IB.points.length, lines: IB.lines ? IB.lines.length : 0, crossings: IB.crossings ? IB.crossings.length : 0, err: IB.err, loadedAt: IB.loadedAt });
     if (p === '/api/infrabel/lines') return send(req, res, IB.lines || [], undefined, 'public, max-age=3600');
     if (p === '/api/be/route') { const f = u.searchParams.get('from') || '', t = u.searchParams.get('to') || ''; if (!f || !t) return send(req, res, { error: 'kies twee stations' }); try { const c = await beRoute(f, t); for (const x of c) for (const l of [x.dep, ...x.vias.map(v => v.dep)]) if (l) { const id = trainByNr(l.name.replace(/\D+/g, '')) || linked(l.name.replace(/\D+/g, '')); if (id) l.tripId = id; } return send(req, res, { from: f, to: t, c }); } catch (e) { return send(req, res, { error: e.message }); } }
+    if (p === '/api/be/tram') return send(req, res, [...TNET.values()].map(L => ({ line: L.line, col: L.col, c: [...L.segs.values()] })));
     if (p === '/api/be/live') { const L = live(); for (const k of ['cancelled', 'platform', 'late']) L[k] = L[k].map(x => ({ ...x, tripId: trainByNr(x.nr) || linked(x.nr) || undefined })); return send(req, res, L); }
     if (p === '/api/stipt') { try { return send(req, res, await stiptheid()); } catch (e) { return send(req, res, { error: e.message }); } }
     if (p === '/api/be/km' || p === '/api/be/etcs' || p === '/api/be/punten') { try { return send(req, res, await ({ km: kmPalen, etcs, punten })[p.slice(8)](), undefined, 'public, max-age=3600'); } catch (e) { return send(req, res, { error: e.message }); } }
@@ -338,5 +374,5 @@ http.createServer(async (req, res) => {
   } catch (e) { res.writeHead(500); res.end('Fout'); }
 }).listen(PORT, () => console.log(`Treinzicht draait op poort ${PORT}`));
 
-if (process.env.MOCK) import(process.env.MOCK).then(m => { m.start({ FI, FIMETA, FIST, SEG, decode, withLen, STATIONS }); startInfrabel(); startHinder(); setTimeout(liveTick, 3000); });
+if (process.env.MOCK) import(process.env.MOCK).then(m => { m.start({ FI, FIMETA, FIST, SEG, decode, withLen, STATIONS }); startInfrabel(); startHinder(); setTimeout(liveTick, 3000); if (process.env.MOCK_TR) trLoop(); });
 else { trLoop(); startInfrabel(); startHinder(); setInterval(() => { if (active()) liveTick(); }, 75000); setTimeout(liveTick, 8000); }

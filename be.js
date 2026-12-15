@@ -12,6 +12,7 @@ const iso = s => s ? new Date(+s * 1000).toISOString() : null;
 // Soort trein uit het treinnummer: internationaal, IC, L/S, goederen, Infrabel
 export function beCat(name, mode) {
   const n = String(name || '').toUpperCase().trim();
+  if (mode === 'tram' || /^TRAM\b/.test(n)) return 'tram';
   if (/^(ICE|EST|EUR|EUROSTAR|TGV|THA|THALYS|ECD|ECC|EC|EN|NJ|IZY|OUIGO|TRN|INT)\b/.test(n)) return 'int';
   if (/^IC\s?\d|^IC$|^IC\b/.test(n)) return 'ic';
   if (/^(L|P|S\d*|RE\d*|RB\d*|R\d*|EXP)\b/.test(n)) return 'ls';

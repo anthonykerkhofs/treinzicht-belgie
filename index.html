@@ -119,6 +119,7 @@ a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}
     <label class="chk"><input type="checkbox" id="lHin" checked>Storingen en werken</label>
     <label class="chk"><input type="checkbox" id="lTcr">Werken lange termijn (Infrabel)</label>
     <label class="chk"><input type="checkbox" id="lLines" checked>Lijnnummers (Infrabel)</label>
+    <label class="chk"><input type="checkbox" id="lTram" checked>Tramnet De Lijn</label>
     <label class="chk"><input type="checkbox" id="lKm">Kilometerpalen</label>
     <label class="chk"><input type="checkbox" id="lEtcs">ETCS en TVM per spoor</label>
     <label class="chk"><input type="checkbox" id="lPunt">Technische punten (vertakkingen, blokseinen, …)</label>
@@ -241,7 +242,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nf=new Intl.NumberFormat('nl-BE'),fmt=n=>nf.format(n);
 const DN=new Intl.DisplayNames(['nl'],{type:'region'});
 const cn=cc=>{if(!cc)return'';try{return DN.of(cc)}catch(e){return cc}};
-const CAT={int:['Internationaal','tnk'],ic:['IC','con'],ls:['L / S / P','ror'],cargo:['Goederen','blk'],infra:['Infrabel','gas'],oth:['Overig','unk']};
+const CAT={int:['Internationaal','tnk'],ic:['IC','con'],ls:['L / S / P','ror'],tram:['Tram (De Lijn)','pax'],cargo:['Goederen','blk'],infra:['Infrabel','gas'],oth:['Overig','unk']};
 const NODATA={cargo:1,infra:1};
 const CK=Object.keys(CAT);
 const ago=s=>s<60?s+' s geleden':s<3600?Math.round(s/60)+' min geleden':Math.round(s/3600)+' u geleden';
@@ -259,7 +260,7 @@ function badge(){const b=$('#badge');const st=conn==='down'&&performance.now()<1
 const proj=d3.geoMercator().scale(1000/(2*Math.PI)).translate([500,500]);
 const cv=$('#map'),ctx=cv.getContext('2d'),probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
 let C={},W=0,H=0,dpr=1,tf=d3.zoomIdentity,land1=null,land5=null,sel=null,selP=null,hov=null,inView=0;
-const LAY={grat:false,km:false,etcs:false,punt:false,orm:true,ports:true,clus:false,lines:true,ow:false,hin:true,tcr:false};
+const LAY={tram:true,grat:false,km:false,etcs:false,punt:false,orm:true,ports:true,clus:false,lines:true,ow:false,hin:true,tcr:false};
 function colors(){const g=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};for(const v of['--sea','--land','--coast','--grat','--ink','--bg','--acc','--mut'])C[v.slice(2)]=g(v);for(const k of CK)C[k]=g('--t-'+CAT[k][1])}
 colors();new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
 const gp=d3.geoPath(proj);
@@ -303,6 +304,7 @@ function draw(){
   if(BEP){ctx.fillStyle=C.land;ctx.fill(BEP);ctx.save();ctx.clip(BEP)}
   if(LAY.orm)drawTiles(t);
   if(BEP){ctx.restore();ctx.strokeStyle=C.ink;ctx.globalAlpha=.7;ctx.lineWidth=(z<10?1.6:2.4)/t.k;ctx.stroke(BEP);ctx.globalAlpha=1}
+  if(LAY.tram&&TNW&&F.types.has('tram')){ctx.lineCap='round';ctx.lineJoin='round';for(const L of TNW){ctx.strokeStyle=L.col||C.tram;ctx.globalAlpha=.75;ctx.lineWidth=(z<20?1.5:z<80?2.5:3.5)/t.k;ctx.stroke(L.P)}ctx.globalAlpha=1;ctx.lineCap='butt';ctx.lineJoin='miter'}
   if(LAY.etcs&&ETC){ctx.lineCap='round';for(const [k,P] of ETC){ctx.strokeStyle=ETCOL[k]||C.mut;ctx.globalAlpha=.85;ctx.lineWidth=(z<15?2:z<60?3:4)/t.k;ctx.stroke(P)}ctx.globalAlpha=1;ctx.lineCap='butt'}
   if(LAY.lines&&IBL&&!LAY.orm){ctx.strokeStyle=C.mut;ctx.globalAlpha=z<15?.45:.7;ctx.lineWidth=(z<15?.8:z<60?1.3:2)/t.k;ctx.stroke(IBL);ctx.globalAlpha=1}
   {const lw=Math.max(3,Math.min(7,z*.12));for(const it of [...(LAY.tcr?HIN.tcr:[]),...(LAY.hin?HIN.items:[])]){const h=HP.get(it.id);if(!h)continue;const on=selH===it.id,col=it.type==='disturbance'?C.acc:it.type==='planned'?C.cargo:C.mut;ctx.lineCap='round';ctx.strokeStyle=col;ctx.globalAlpha=on?.35:.18;ctx.lineWidth=(lw*3)/t.k;ctx.setLineDash([]);ctx.stroke(h.P);ctx.globalAlpha=1;ctx.lineWidth=(on?lw+2:lw)/t.k;if(it.type!=='disturbance')ctx.setLineDash([10/t.k,7/t.k]);ctx.stroke(h.P);ctx.setLineDash([]);ctx.lineCap='butt'}}
@@ -317,6 +319,7 @@ function draw(){
     ctx.fillStyle=on?C.acc:C.bg;ctx.strokeStyle=on?C.bg:C.ink;ctx.lineWidth=1.8;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-r,y-r,r*2,r*2,2):ctx.rect(x-r,y-r,r*2,r*2);ctx.fill();ctx.stroke();
     if(z>=25||p.size>=5||on){const gk=Math.floor((x+r+4)/110)+','+Math.floor(y/18);if(on||!LBL.has(gk)){LBL.add(gk);ctx.fillStyle=C.ink;ctx.strokeStyle=C.bg;ctx.lineWidth=3;ctx.strokeText(p.name,x+r+4,y+4);ctx.fillText(p.name,x+r+4,y+4)}}}}
   if(LAY.lines&&IBL&&z>=60){ctx.font='600 11px Barlow,sans-serif';const seen=new Set();for(const [lab,px,py] of lineLab){const x=t.x+t.k*px,y=t.y+t.k*py;if(x<0||x>W||y<0||y>H)continue;const g=lab+'|'+Math.floor(x/160)+','+Math.floor(y/160);if(seen.has(g))continue;seen.add(g);const s='L'+String(lab).replace(/^L/i,'');const w=ctx.measureText(s).width+8;ctx.fillStyle=C.bg;ctx.strokeStyle=C.mut;ctx.lineWidth=1;ctx.beginPath();ctx.rect(x-w/2,y-8,w,16);ctx.fill();ctx.stroke();ctx.fillStyle=C.ink;ctx.textAlign='center';ctx.fillText(s,x,y+4);ctx.textAlign='start'}}
+  if(LAY.tram&&TNW&&F.types.has('tram')&&z>=60){ctx.font='700 11px Barlow,sans-serif';ctx.textAlign='center';for(const L of TNW){if(!L.lab)continue;const x=t.x+t.k*L.lab[0],y=t.y+t.k*L.lab[1];if(x<0||x>W||y<0||y>H)continue;const s2=String(L.line),w=Math.max(18,ctx.measureText(s2).width+8);ctx.fillStyle=L.col||C.tram;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-8,w,16,8):ctx.rect(x-w/2,y-8,w,16);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(s2,x,y+4)}ctx.textAlign='start'}
   if(LAY.km&&KMP&&z>=50){ctx.font='600 10px Barlow,sans-serif';const lab=z>=160,LB=new Set();for(const o of KMP){const x=t.x+t.k*o.p[0],y=t.y+t.k*o.p[1];if(x<-5||x>W+5||y<-5||y>H+5)continue;ctx.fillStyle=C.ink;ctx.fillRect(x-1.5,y-1.5,3,3);if(lab){const g=Math.floor(x/70)+','+Math.floor(y/16);if(LB.has(g))continue;LB.add(g);const s='L'+o.l+' km '+o.km;ctx.strokeStyle=C.bg;ctx.lineWidth=3;ctx.strokeText(s,x+4,y-3);ctx.fillText(s,x+4,y-3)}}}
   if(LAY.punt&&PNT&&z>=40){ctx.font='600 11px Barlow,sans-serif';const lab=z>=120,LB=new Set();for(const o of PNT){const x=t.x+t.k*o.p[0],y=t.y+t.k*o.p[1];if(x<-5||x>W+5||y<-5||y>H+5)continue;ctx.fillStyle=o.k==='Vertakking'?C.acc:o.k==='Bloksein'?'#e0a020':o.k==='Netgrens'?'#9b59d0':C.mut;ctx.strokeStyle=C.bg;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+5,y);ctx.lineTo(x,y+5);ctx.lineTo(x-5,y);ctx.closePath();ctx.fill();ctx.stroke();if(lab){const g=Math.floor(x/120)+','+Math.floor(y/18);if(LB.has(g))continue;LB.add(g);const s=o.n+(o.s?' ('+o.s+')':'');ctx.fillStyle=C.ink;ctx.lineWidth=3;ctx.strokeText(s,x+7,y+4);ctx.fillText(s,x+7,y+4)}}}
   if(LAY.ow&&IBX&&z>=40){ctx.strokeStyle=C.acc;ctx.lineWidth=2;ctx.beginPath();for(const o of IBX){const q=proj([o[0],o[1]]),x=t.x+t.k*q[0],y=t.y+t.k*q[1];o.sx=x;o.sy=y;if(x<-5||x>W+5||y<-5||y>H+5)continue;ctx.moveTo(x-3.5,y-3.5);ctx.lineTo(x+3.5,y+3.5);ctx.moveTo(x+3.5,y-3.5);ctx.lineTo(x-3.5,y+3.5)}ctx.stroke()}
@@ -362,7 +365,7 @@ async function poll(){if(!W)return;clearTimeout(tmr);tmr=setTimeout(poll,8000);i
     for(const a of j.v)if(inBE(a[1],a[2]))M.set(a[0],{id:a[0],lo:a[1],la:a[2],v:a[3],b:a[4],name:a[5],k:a[6],cc:a[10]?(ccAt(a[0],a[1],a[2])||a[7]):a[7],delay:a[8],t0:T-a[9]*1000,est:a[10],to:a[11]});
     if(CCC.size>20000)CCC.clear();countries();
     V=M;conn='live';lastOk=T}catch(e){conn='down'}busy=false;badge()}
-let VB=null;async function pollAll(){try{const j=await api('/api/trains?bbox=2.5,49.45,6.45,51.55');VB=j.v.filter(a=>inBE(a[1],a[2])).map(a=>({id:a[0],lo:a[1],la:a[2],name:a[5],k:a[6],delay:a[8],to:a[11]}))}catch(e){}}
+let VB=null,TRN=0;async function pollAll(){try{const j=await api('/api/trains?bbox=2.5,49.45,6.45,51.55');TRN=j.v.filter(a=>a[6]==='tram').length;VB=j.v.filter(a=>inBE(a[1],a[2])&&a[6]!=='tram').map(a=>({id:a[0],lo:a[1],la:a[2],name:a[5],k:a[6],delay:a[8],to:a[11]}))}catch(e){}}
 setInterval(pollAll,60000);setTimeout(pollAll,3000);
 async function pollStatus(){try{STAT=await api('/api/status')}catch(e){STAT=null;conn='down'}badge()}
 async function pollPorts(){try{const a=await api('/api/stations');const old=PI;STS=a.map(r=>({id:r[0],name:r[1],cc:r[2],lat:r[3],lon:r[4],size:r[5],n:r[6],yd:r[7],sx:null,sy:null})).sort((a,b)=>b.size-a.size);PI=Object.fromEntries(STS.map(p=>[p.id,p]))}catch(e){}}
@@ -371,7 +374,9 @@ let IBL=null,IBX=null,IBS=null,lineLab=[];
 const nk=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 async function loadLines(){try{const a=await api('/api/infrabel/lines');if(!a.length)return;const P=new Path2D();lineLab=[];for(const [lab,c] of a){let m=null;for(let i=0;i<c.length;i+=2){const q=proj([c[i],c[i+1]]);i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1]);if(i===2*Math.floor(c.length/4))m=q}if(lab&&m)lineLab.push([lab,m[0],m[1]])}IBL=P}catch(e){}}
 async function loadOw(){if(IBX)return;try{IBX=await api('/api/infrabel/crossings')}catch(e){}}
-let KMP=null,ETC=null,PNT=null,STP=null;
+let KMP=null,ETC=null,PNT=null,STP=null,TNW=null;
+async function loadTram(){try{const a=await api('/api/be/tram');if(!Array.isArray(a)||!a.length)return;TNW=a.map(L=>{const P=new Path2D();let lab=null,best=0;for(const c of L.c){for(let i=0;i<c.length;i+=2){const q=proj([c[i],c[i+1]]);i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])}if(c.length>best){best=c.length;const m=2*Math.floor(c.length/4);lab=proj([c[m],c[m+1]])}}return{line:L.line,col:L.col?'#'+String(L.col).replace('#',''):null,P,lab}})}catch(e){}}
+setTimeout(loadTram,20000);setInterval(loadTram,5*60000);
 async function loadKm(){if(KMP)return;try{const a=await api('/api/be/km');if(Array.isArray(a))KMP=a.map(r=>({p:proj([r[0],r[1]]),km:r[2],l:r[3]}))}catch(e){}}
 const ETCOL={'ETCS L1 FS':'#2f7fd8','ETCS L1 LS':'#69b3ff','ETCS L2 FS':'#1e9e57','ETCS 1+2':'#12a5a0','TVM-430':'#9b59d0'};
 async function loadEtcs(){if(ETC)return;try{const a=await api('/api/be/etcs');if(!Array.isArray(a))return;const m=new Map();for(const [lv,ln,c] of a){const k=ETCOL[lv]?lv:'Andere';let P=m.get(k);if(!P)m.set(k,P=new Path2D());for(let i=0;i<c.length;i+=2){const q=proj([c[i],c[i+1]]);i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])}}ETC=m;renderPanel()}catch(e){}}
@@ -413,7 +418,7 @@ $('#fSp').oninput=e=>{F.min=+e.target.value;$('#fSpV').textContent=F.min;renderC
 $('#fReset').onclick=()=>{F.types=new Set(CK);F.stat='all';F.reg='all';F.min=0;$('#fStat').value='all';$('#fFlag').value='all';$('#fSp').value=0;$('#fSpV').textContent=0;renderChips()};
 $('#fClose').onclick=closePops;
 $('#zl').onclick=()=>{$('#fpop').classList.remove('on');$('#lpop').classList.toggle('on')};
-$('#lPorts').onchange=e=>setLay('ports',e.target.checked);$('#lOrm').onchange=e=>setLay('orm',e.target.checked);$('#lHin').onchange=e=>LAY.hin=e.target.checked;$('#lTcr').onchange=e=>LAY.tcr=e.target.checked;$('#lLines').onchange=e=>{LAY.lines=e.target.checked;if(LAY.lines&&!IBL)loadLines()};$('#lOw').onchange=e=>{LAY.ow=e.target.checked;if(LAY.ow)loadOw()};$('#lKm').onchange=e=>{LAY.km=e.target.checked;if(LAY.km)loadKm();renderPanel()};$('#lEtcs').onchange=e=>{LAY.etcs=e.target.checked;if(LAY.etcs)loadEtcs();renderPanel()};$('#lPunt').onchange=e=>{LAY.punt=e.target.checked;if(LAY.punt)loadPunt();renderPanel()};$('#lClus').onchange=e=>LAY.clus=e.target.checked;
+$('#lPorts').onchange=e=>setLay('ports',e.target.checked);$('#lOrm').onchange=e=>setLay('orm',e.target.checked);$('#lHin').onchange=e=>LAY.hin=e.target.checked;$('#lTcr').onchange=e=>LAY.tcr=e.target.checked;$('#lLines').onchange=e=>{LAY.lines=e.target.checked;if(LAY.lines&&!IBL)loadLines()};$('#lOw').onchange=e=>{LAY.ow=e.target.checked;if(LAY.ow)loadOw()};$('#lTram').onchange=e=>{LAY.tram=e.target.checked;if(LAY.tram)loadTram()};$('#lKm').onchange=e=>{LAY.km=e.target.checked;if(LAY.km)loadKm();renderPanel()};$('#lEtcs').onchange=e=>{LAY.etcs=e.target.checked;if(LAY.etcs)loadEtcs();renderPanel()};$('#lPunt').onchange=e=>{LAY.punt=e.target.checked;if(LAY.punt)loadPunt();renderPanel()};$('#lClus').onchange=e=>LAY.clus=e.target.checked;
 function closePops(){document.querySelectorAll('.pop').forEach(p=>p.classList.remove('on'))}
 $('#rf').onclick=()=>{poll();pollStatus();pollPorts()};
 
@@ -475,9 +480,9 @@ function ovHTML(){
   return`${rtBox}${favBtns()}${nC||nP?`<button class="btn" data-act="gohin" style="width:100%;justify-content:flex-start;margin-bottom:10px;height:auto;padding:10px 14px"><span style="display:block;text-align:left;white-space:normal;line-height:1.35">${nC?`<b style="color:var(--acc)">${nC} afgeschaft</b>`:''}${nC&&nP?' · ':''}${nP?`${nP} spoorwijziging${nP===1?'':'en'}`:''}<br><small style="color:var(--mut);font-weight:400">in de grote stations, komende 3 uur</small></span></button>`:''}${nD?`<button class="btn" data-act="gohin" style="width:100%;justify-content:flex-start;margin-bottom:14px;border-color:var(--acc)"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 2 19 18H1z" fill="var(--acc)"/><path d="M10 8v4M10 14.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>${nD} storing${nD===1?'':'en'} op het spoor</button>`:''}
   <div class="kp"><div><b>${fmt(inView)}</b><span>treinen in beeld</span></div><div><b>${fmt(mov)}</b><span>rijdend</span></div><div><b style="color:${N?pctc(N.pct):'inherit'}">${N?pc1(N.pct.toFixed(1))+'%':'—'}</b><span>stiptheid vandaag (Infrabel)</span></div><div><b style="color:${L.n?pctc(L.ok/L.n*100):'inherit'}">${L.n?pc1((L.ok/L.n*100).toFixed(1))+'%':'—'}</b><span>nu op tijd (op de kaart)</span></div></div>
   <button class="btn" data-act="gost" style="width:100%;margin:10px 0 4px">Alle stiptheidscijfers</button>
-  <h2>${VB?fmt(VB.length)+' treinen rijden nu in België':STAT?'Treinen laden…':'Verbinden met server…'}</h2><div class="dsub">${STAT?'positie berekend uit dienstregeling en realtime vertraging':''}${STAT&&STAT.tr.error?`<br><b style="color:var(--acc)">${esc(STAT.tr.error)}</b>`:''}</div>
+  <h2>${VB?fmt(VB.length)+' treinen rijden nu in België'+(TRN?' · '+fmt(TRN)+' trams':''):STAT?'Treinen laden…':'Verbinden met server…'}</h2><div class="dsub">${STAT?'positie berekend uit dienstregeling en realtime vertraging':''}${STAT&&STAT.tr.error?`<br><b style="color:var(--acc)">${esc(STAT.tr.error)}</b>`:''}</div>
   <h3 class="s">Per type · tik om te filteren</h3><div class="bars">${CK.map(k=>bar(CAT[k][0],`var(--t-${CAT[k][1]})`,ty[k]||0,tmx,`data-type="${k}"`,!F.types.has(k))).join('')}</div>
-  <p class="note" style="margin-top:6px">Internationaal = ICE, Eurostar, TGV, EuroCity (Direct). IC = NMBS-intercity. L / S / P = lokale, voorstads- en piekuurtreinen. Goederentreinen en Infrabel-dienst- en werktreinen staan niet in de open data en kunnen daarom niet op de kaart.</p>
+  <p class="note" style="margin-top:6px">Internationaal = ICE, Eurostar, TGV, EuroCity (Direct). IC = NMBS-intercity. L / S / P = lokale, voorstads- en piekuurtreinen. Tram = trams van De Lijn in Antwerpen, Gent en de Kusttram; het tramnet verschijnt op de kaart zodra de trams een paar minuten gevolgd zijn. Goederentreinen en Infrabel-dienst- en werktreinen staan niet in de open data en kunnen daarom niet op de kaart.</p>
   ${srcHTML()}<p class="note">${SRC}</p>`}
 function srcHTML(){const s=STAT&&STAT.src;if(!s)return'';const row=(n,x,w)=>`<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><i style="width:10px;height:10px;border-radius:50%;flex:none;background:${x.ok?'var(--t-ror)':'var(--acc)'}"></i><span style="flex:1">${n}</span><small style="color:${x.ok?'var(--mut)':'var(--acc)'}">${x.ok?'werkt':esc(x.err||'niet beschikbaar')}</small></div>`;
   const bad=[s.treinen,s.irail,s.infrabel].filter(x=>!x.ok).length;

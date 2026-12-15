@@ -7,6 +7,7 @@ Zusterproject van Treinzicht (heel Europa).
 
 | Onderdeel | Bron | Hoe vaak |
 |---|---|---|
+| Trams van De Lijn (Antwerpen, Gent, Kusttram) en het tramnet | Transitous (De Lijn), positie berekend uit dienstregeling + realtime | elke minuut, zolang iemand kijkt |
 | Treinen op de kaart | Transitous (positie berekend uit dienstregeling + realtime vertraging) | elke minuut, zolang iemand kijkt |
 | Vertrek- en aankomstborden per station (spoor, spoorwijziging, vertraging, afschaffing, drukte) | NMBS via iRail (api.irail.be) | per station, 1 minuut bewaard |
 | Volledige rit van een trein | NMBS via iRail | bij openen |
