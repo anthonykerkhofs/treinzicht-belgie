@@ -1,0 +1,15 @@
+{
+  "name": "Treinzicht België",
+  "short_name": "Treinzicht",
+  "description": "Live treinen, vertrekborden, stiptheid en hinder op het Belgische spoor",
+  "lang": "nl-BE",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08303c",
+  "theme_color": "#d4381a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

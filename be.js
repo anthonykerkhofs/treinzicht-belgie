@@ -125,7 +125,7 @@ export const etcs = () => cached('etcs', async () => {
 // Technische punten: vertakkingen, verbindingen, blokseinen, bundels, netgrenzen, beweegbare bruggen
 const KLAS = { 'Vertakking': 'Vertakking', 'Verbinding': 'Verbinding', 'Blocksein met melding': 'Bloksein', 'Rooster': 'Bundel', 'Netgrens': 'Netgrens', 'Beweegbare brug': 'Beweegbare brug', 'Dienstinstallatie': 'Dienstinstallatie', 'Diensthalte': 'Diensthalte' };
 export const punten = () => cached('punten', async () => {
-  const rows = await all('operationele-punten-van-het-netwerk');
+  const rows = await all('operationele-punten-van-het-netwerk', 'classification,commerciallongnamedutch,longnamedutch,longnamefrench,ptcarid,symbolicname,geo_point_2d');
   const out = [];
   for (const x of rows) {
     const k = KLAS[x.classification]; if (!k) continue;
@@ -134,3 +134,26 @@ export const punten = () => cached('punten', async () => {
   }
   return out;
 });
+
+/* ---------- Afgeschafte treinen en spoorwijzigingen in de grote stations ---------- */
+// Peilt de vertrekborden van de grootste stations (iRail), alleen zolang iemand de site bekijkt.
+const GROOT = ['Brussel-Zuid', 'Brussel-Centraal', 'Brussel-Noord', 'Antwerpen-Centraal', 'Gent-Sint-Pieters', 'Luik-Guillemins', 'Leuven', 'Mechelen', 'Brugge', 'Namen', 'Charleroi-Centraal', 'Bergen', 'Hasselt', 'Oostende', 'Kortrijk', 'Ottignies', 'Brussels Airport - Zaventem', 'Aalst', 'Sint-Niklaas', 'Denderleeuw'];
+const LIVE = { cancelled: [], platform: [], late: [], t: 0, i: 0, busy: false, per: new Map() };
+export async function liveTick() {
+  if (LIVE.busy) return; LIVE.busy = true;
+  try {
+    // per ronde 5 stations, zo blijft het verbruik bij iRail laag (alle 20 binnen ~4 rondes)
+    for (let k = 0; k < 5; k++) {
+      const st = GROOT[LIVE.i++ % GROOT.length];
+      try { const d = await liveboard(st); LIVE.per.set(st, d.dep.map(x => ({ ...x, station: st }))); } catch { }
+    }
+    const all = [...LIVE.per.values()].flat(), now = Date.now(), seen = new Set();
+    const up = all.filter(x => Date.parse(x.dep) > now - 5 * 60000 && Date.parse(x.sdep) < now + 3 * 36e5);
+    const uniq = arr => arr.filter(x => { const k = x.station + x.nr; if (seen.has(k)) return false; seen.add(k); return true; });
+    LIVE.cancelled = uniq(up.filter(x => x.cancelled)).sort((a, b) => Date.parse(a.sdep) - Date.parse(b.sdep)).slice(0, 60);
+    LIVE.platform = uniq(up.filter(x => x.trackChanged && !x.cancelled)).sort((a, b) => Date.parse(a.sdep) - Date.parse(b.sdep)).slice(0, 60);
+    LIVE.late = uniq(up.filter(x => x.delay >= 10 && !x.cancelled)).sort((a, b) => b.delay - a.delay).slice(0, 40);
+    LIVE.t = now; LIVE.n = LIVE.per.size;
+  } finally { LIVE.busy = false; }
+}
+export const live = () => ({ cancelled: LIVE.cancelled, platform: LIVE.platform, late: LIVE.late, t: LIVE.t, stations: LIVE.n || 0, of: GROOT.length });

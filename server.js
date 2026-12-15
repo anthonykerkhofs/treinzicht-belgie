@@ -11,11 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { STATIONS } from './stations.js';
 import { IB, startInfrabel, setUA, ibKey } from './infrabel.js';
 import { setupHinder, startHinder, hinder } from './hinder.js';
-import { setupBE, liveboard, vehicle, stiptheid, kmPalen, etcs, punten, beCat } from './be.js';
+import { setupBE, liveboard, vehicle, stiptheid, kmPalen, etcs, punten, beCat, liveTick, live } from './be.js';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const PUB = existsSync(join(DIR, 'public', 'index.html')) ? join(DIR, 'public') : DIR;
-const FILES = new Set(['index.html', 'land-110m.json', 'land-50m.json', 'countries-50m.json']);
+const FILES = new Set(['index.html', 'land-110m.json', 'land-50m.json', 'countries-50m.json', 'manifest.webmanifest', 'sw.js', 'icon-180.png', 'icon-192.png', 'icon-512.png']);
 const PORT = +process.env.PORT || 3000;
 const CONTACT = process.env.CONTACT || 'https://github.com/anthonykerkhofs';
 const UA = `TreinzichtBE/1.0 (${CONTACT})`;
@@ -72,60 +72,7 @@ const FI = new Map();      // id -> trein
 const FIST = new Map();    // stationShortCode -> {name, lat, lon}
 const FIMETA = new Map();  // id -> {type, cat, line, op, from, to}
 const DTH = { 'Digitraffic-User': `Treinzicht/1.0` };
-async function fiStations() {
-  try {
-    const j = await (await get(`${DT}/api/v1/metadata/stations`, DTH)).json();
-    for (const s of j) FIST.set(s.stationShortCode, { name: s.stationName, lat: s.latitude, lon: s.longitude });
-  } catch (e) { ST.fi.err = 'Stations: ' + e.message; }
-}
-async function fiMeta() {
-  const q = `{ currentlyRunningTrains { trainNumber departureDate commuterLineid trainType { name trainCategory { name } } operator { shortCode } timeTableRows { type scheduledTime station { shortCode } } } }`;
-  try {
-    let j = null;
-    for (const path of ['/api/v2/graphql/graphql', '/api/v2/graphql']) {
-      const r = await fetch(DT + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA, 'Accept-Encoding': 'gzip', ...DTH }, body: JSON.stringify({ query: q }), signal: AbortSignal.timeout(30000) });
-      if (r.ok) { j = await r.json(); break; }
-    }
-    if (!j) return;
-    for (const t of (j.data && j.data.currentlyRunningTrains) || []) {
-      const rows = t.timeTableRows || [], a = rows[0], b = rows[rows.length - 1];
-      FIMETA.set(`fi-${t.departureDate}-${t.trainNumber}`, {
-        type: t.trainType && t.trainType.name, cat: t.trainType && t.trainType.trainCategory && t.trainType.trainCategory.name,
-        line: t.commuterLineid || '', op: t.operator && t.operator.shortCode,
-        from: a && a.station && a.station.shortCode, to: b && b.station && b.station.shortCode
-      });
-    }
-  } catch (e) { /* metadata is optioneel; details komen dan bij het aanklikken */ }
-}
-async function fiPositions() {
-  try {
-    const j = await (await get(`${DT}/api/v1/train-locations/latest/`, DTH)).json();
-    const t0 = now();
-    for (const p of j) {
-      const c = p.location && p.location.coordinates; if (!c) continue;
-      const id = `fi-${p.departureDate}-${p.trainNumber}`, ts = Date.parse(p.timestamp) || t0;
-      let t = FI.get(id);
-      if (!t) { t = { id, src: 'fi', nr: p.trainNumber, date: p.departureDate, cc: 'FI', tr: [] }; FI.set(id, t); }
-      if (t.ts && ts <= t.ts) continue;
-      if (t.lo != null && km([t.lo, t.la], c) > 0.02) t.b = brg([t.lo, t.la], c);
-      t.lo = c[0]; t.la = c[1]; t.v = p.speed; t.ts = ts;
-      const tr = t.tr, k = tr.length;
-      if (!k || Math.abs(tr[k - 2] - c[0]) + Math.abs(tr[k - 1] - c[1]) > 0.01) { tr.push(+c[0].toFixed(4), +c[1].toFixed(4)); if (tr.length > 400) tr.splice(0, 2); }
-    }
-    for (const [id, t] of FI) if (t0 - t.ts > 10 * 60 * 1000) FI.delete(id);
-    ST.fi.ok++; ST.fi.last = now(); ST.fi.err = null;
-  } catch (e) { ST.fi.err = 'Digitraffic: ' + e.message; }
-}
-async function fiLoop() {
-  await fiStations();
-  let n = 0;
-  for (;;) {
-    if (active()) { if (n % 12 === 0) await fiMeta(); await fiPositions(); n++; await sleep(15000); }
-    else await sleep(2000);
-  }
-}
-
-/* ---------- Rest van Europa: Transitous ---------- */
+/* ---------- Treinen: Transitous ---------- */
 // De server haalt alleen de gebieden op die iemand op de kaart bekijkt (in vakken), om de bron te sparen.
 const BEBOX = [49.45, 2.5, 51.55, 6.45];
 const EVERY = (+process.env.TRANSITOUS_EVERY || 60) * 1000, MAXT = +process.env.TRANSITOUS_MAX_TILES || 10;
@@ -322,7 +269,7 @@ function send(req, res, body, type = 'application/json; charset=utf-8', cache = 
   h['Content-Length'] = buf.length;
   res.writeHead(200, h); res.end(buf);
 }
-const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), p = u.pathname;
@@ -353,6 +300,7 @@ http.createServer(async (req, res) => {
     if (p === '/api/hinder') { const h = await hinder(); return send(req, res, { items: h.items, tcr: h.tcr, err: h.err || null, tcrErr: h.tcrErr, t: h.t }); }
     if (p === '/api/infrabel') return send(req, res, { date: IB.date, yday: IB.yday && { ...IB.yday, worstT: IB.yday.worstT.map(t => ({ ...t, from: nl(t.from), to: nl(t.to) })), worstS: IB.yday.worstS.map(x => ({ ...x, name: nl(x.name) })) }, months: IB.months, incidents: IB.incidents, stations: IB.points.length, lines: IB.lines ? IB.lines.length : 0, crossings: IB.crossings ? IB.crossings.length : 0, err: IB.err, loadedAt: IB.loadedAt });
     if (p === '/api/infrabel/lines') return send(req, res, IB.lines || [], undefined, 'public, max-age=3600');
+    if (p === '/api/be/live') { const L = live(); for (const k of ['cancelled', 'platform', 'late']) L[k] = L[k].map(x => ({ ...x, tripId: trainByNr(x.nr) || undefined })); return send(req, res, L); }
     if (p === '/api/stipt') { try { return send(req, res, await stiptheid()); } catch (e) { return send(req, res, { error: e.message }); } }
     if (p === '/api/be/km' || p === '/api/be/etcs' || p === '/api/be/punten') { try { return send(req, res, await ({ km: kmPalen, etcs, punten })[p.slice(8)](), undefined, 'public, max-age=3600'); } catch (e) { return send(req, res, { error: e.message }); } }
     if (p === '/api/infrabel/crossings') return send(req, res, IB.crossings || [], undefined, 'public, max-age=3600');
@@ -372,5 +320,5 @@ http.createServer(async (req, res) => {
   } catch (e) { res.writeHead(500); res.end('Fout'); }
 }).listen(PORT, () => console.log(`Treinzicht draait op poort ${PORT}`));
 
-if (process.env.MOCK) import(process.env.MOCK).then(m => { m.start({ FI, FIMETA, FIST, SEG, decode, withLen, STATIONS }); startInfrabel(); startHinder(); });
-else { trLoop(); startInfrabel(); startHinder(); }
+if (process.env.MOCK) import(process.env.MOCK).then(m => { m.start({ FI, FIMETA, FIST, SEG, decode, withLen, STATIONS }); startInfrabel(); startHinder(); setTimeout(liveTick, 3000); });
+else { trLoop(); startInfrabel(); startHinder(); setInterval(() => { if (active()) liveTick(); }, 75000); setTimeout(liveTick, 8000); }
