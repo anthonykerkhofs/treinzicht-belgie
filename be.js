@@ -22,11 +22,19 @@ export function beCat(name, mode) {
 const CAT = t => beCat(t);
 const BOARD = new Map();
 let last = 0;
+export const SRC = { irail: { ok: 0, err: null, t: 0 }, infrabel: { ok: 0, err: null, t: 0 } };
+const mark = (k, e) => { const x = SRC[k]; x.t = Date.now(); if (e) x.err = e; else { x.ok = x.t; x.err = null; } };
 async function irail(path) {
-  const wait = last + 400 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); last = Date.now();
-  const r = await get('https://api.irail.be/v1/' + path + (path.includes('?') ? '&' : '?') + 'format=json&lang=nl');
-  if (!r.ok) throw Error('iRail HTTP ' + r.status);
-  return r.json();
+  for (let poging = 0; poging < 2; poging++) {
+    const wait = last + 400 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); last = Date.now();
+    let r;
+    try { r = await get('https://api.irail.be/v1/' + path + (path.includes('?') ? '&' : '?') + 'format=json&lang=nl'); }
+    catch (e) { if (poging === 0) { await new Promise(r => setTimeout(r, 1500)); continue; } mark('irail', 'geen verbinding'); throw Error('iRail niet bereikbaar'); }
+    if (r.ok) { mark('irail'); return r.json(); }
+    if (r.status === 404) throw Error('niet gevonden bij iRail');
+    if ((r.status === 429 || r.status >= 500) && poging === 0) { await new Promise(r => setTimeout(r, 1500)); continue; }
+    mark('irail', 'HTTP ' + r.status); throw Error('iRail HTTP ' + r.status);
+  }
 }
 const row = (x, kind) => {
   const vi = x.vehicleinfo || {}, t = +x.time, d = +x.delay || 0;
@@ -84,6 +92,7 @@ export async function stiptheid() {
   const rt = (a.results || []).map(x => ({ t: x.uur, n: x.tot_aantalmetingen, ok: x.tot_aantal_6, pct: x.stiptheid }));
   const uur = (b.results || []).map(x => ({ h: x.uurinterval, n: x.aantalmetingen, ok: x.aantal_stipt, pct: x.uur_stiptheid }))
     .sort((p, q) => parseInt(p.h.replace(/\D+/, '')) - parseInt(q.h.replace(/\D+/, '')));
+  if (!rt.length) { mark('infrabel', 'geen gegevens'); } else mark('infrabel');
   STIPT.d = { rt, uur, now: rt[rt.length - 1] || null };
   STIPT.t = Date.now();
   return STIPT.d;

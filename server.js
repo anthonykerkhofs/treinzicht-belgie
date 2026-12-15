@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { STATIONS } from './stations.js';
 import { IB, startInfrabel, setUA, ibKey } from './infrabel.js';
 import { setupHinder, startHinder, hinder } from './hinder.js';
-import { setupBE, liveboard, vehicle, stiptheid, kmPalen, etcs, punten, beCat, liveTick, live } from './be.js';
+import { setupBE, liveboard, vehicle, stiptheid, kmPalen, etcs, punten, beCat, liveTick, live, SRC } from './be.js';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const PUB = existsSync(join(DIR, 'public', 'index.html')) ? join(DIR, 'public') : DIR;
@@ -206,6 +206,19 @@ function trainByNr(nr) {
   if (now() - NRT > 30000) { NRM = new Map(); for (const t of SEG.values()) { const m = /(\d{2,5})\)?\s*$/.exec(t.name || ''); if (m) NRM.set(m[1], t.id); } NRT = now(); }
   return NRM.get(String(nr)) || null;
 }
+// Koppelen zonder treinnummer: zelfde station (binnen 1,5 km) en dezelfde geplande tijd (±90 s)
+const LINK = new Map(); // treinnummer -> {id, t}
+function matchSeg(lon, lat, ts, arr) {
+  if (!ts || isNaN(ts)) return null;
+  for (const t of SEG.values()) for (const g of t.segs) {
+    const tt = arr ? g.sarr : g.sdep, p = arr ? g.geo.pts[g.geo.pts.length - 1] : g.geo.pts[0];
+    if (Math.abs(tt - ts) <= 90000 && p && km(p, [lon, lat]) < 1.5) return t.id;
+  }
+  return null;
+}
+function linkNr(nr, id) { if (nr && id) LINK.set(String(nr), { id, t: now() }); }
+function linked(nr) { const l = LINK.get(String(nr)); if (l && SEG.has(l.id)) return l.id; if (l) LINK.delete(String(nr)); return null; }
+setInterval(() => { for (const [k, v] of LINK) if (now() - v.t > 6 * 36e5 || !SEG.has(v.id)) LINK.delete(k); }, 10 * 60000);
 const BOARD = new Map();
 async function board(s) {
   const c = BOARD.get(s.id);
@@ -283,7 +296,10 @@ http.createServer(async (req, res) => {
     }
     if (p.startsWith('/api/train/')) {
       const tid = decodeURIComponent(p.slice(11));
-      if (tid.startsWith('irail:')) { try { const d = await vehicle(tid.slice(6)); return send(req, res, { ...d, yd: ydTrain(d.name, d.stops) }); } catch (e) { return send(req, res, { gone: true, error: e.message }); } }
+      if (tid.startsWith('irail:')) { try { const d = await vehicle(tid.slice(6)); let mapId = trainByNr(d.nr || tid.replace(/\D+/g, '')) || linked(tid.replace(/\D+/g, ''));
+          if (!mapId) for (const st of d.stops) { if (st.passed && st !== d.stops[d.stops.length - 2]) continue; mapId = matchSeg(st.lon, st.lat, Date.parse(st.sdep), false) || matchSeg(st.lon, st.lat, Date.parse(st.sarr), true); if (mapId) break; }
+          if (mapId) linkNr(tid.replace(/\D+/g, ''), mapId);
+          return send(req, res, { ...d, mapId, yd: ydTrain(d.name, d.stops) }); } catch (e) { return send(req, res, { gone: true, error: e.message }); } }
       try { return send(req, res, await detail(tid)); }
       catch (e) { return send(req, res, { gone: true, error: e.message }); }
     }
@@ -293,14 +309,15 @@ http.createServer(async (req, res) => {
       if (!s) return send(req, res, { error: 'onbekend' });
       const yd = ydOf(s);
       try { const lb = await liveboard(s.name).catch(async () => s.nameFr ? liveboard(s.nameFr) : Promise.reject(Error('iRail kent dit station niet')));
-        for (const x of [...lb.dep, ...lb.arr]) { const t = trainByNr(x.nr); if (t) x.tripId = t; }
+        for (const x of lb.dep) { const t = trainByNr(x.nr) || linked(x.nr) || matchSeg(s.lon, s.lat, Date.parse(x.sdep), false); if (t) { x.tripId = t; linkNr(x.nr, t); } }
+        for (const x of lb.arr) { const t = trainByNr(x.nr) || linked(x.nr) || matchSeg(s.lon, s.lat, Date.parse(x.sdep), true); if (t) { x.tripId = t; linkNr(x.nr, t); } }
         return send(req, res, { ...lb, board: lb.dep, yd, cls: s.cls || null, nameFr: s.nameFr || null }); }
       catch (e) { return send(req, res, { board: [], yd, error: e.message }); }
     }
     if (p === '/api/hinder') { const h = await hinder(); return send(req, res, { items: h.items, tcr: h.tcr, err: h.err || null, tcrErr: h.tcrErr, t: h.t }); }
     if (p === '/api/infrabel') return send(req, res, { date: IB.date, yday: IB.yday && { ...IB.yday, worstT: IB.yday.worstT.map(t => ({ ...t, from: nl(t.from), to: nl(t.to) })), worstS: IB.yday.worstS.map(x => ({ ...x, name: nl(x.name) })) }, months: IB.months, incidents: IB.incidents, stations: IB.points.length, lines: IB.lines ? IB.lines.length : 0, crossings: IB.crossings ? IB.crossings.length : 0, err: IB.err, loadedAt: IB.loadedAt });
     if (p === '/api/infrabel/lines') return send(req, res, IB.lines || [], undefined, 'public, max-age=3600');
-    if (p === '/api/be/live') { const L = live(); for (const k of ['cancelled', 'platform', 'late']) L[k] = L[k].map(x => ({ ...x, tripId: trainByNr(x.nr) || undefined })); return send(req, res, L); }
+    if (p === '/api/be/live') { const L = live(); for (const k of ['cancelled', 'platform', 'late']) L[k] = L[k].map(x => ({ ...x, tripId: trainByNr(x.nr) || linked(x.nr) || undefined })); return send(req, res, L); }
     if (p === '/api/stipt') { try { return send(req, res, await stiptheid()); } catch (e) { return send(req, res, { error: e.message }); } }
     if (p === '/api/be/km' || p === '/api/be/etcs' || p === '/api/be/punten') { try { return send(req, res, await ({ km: kmPalen, etcs, punten })[p.slice(8)](), undefined, 'public, max-age=3600'); } catch (e) { return send(req, res, { error: e.message }); } }
     if (p === '/api/infrabel/crossings') return send(req, res, IB.crossings || [], undefined, 'public, max-age=3600');
@@ -312,7 +329,7 @@ http.createServer(async (req, res) => {
     }
     if (p === '/api/status') {
       let fi = 0, tr = 0; for (const t of allTrains()) t.est ? tr++ : fi++;
-      return send(req, res, { fi: { trains: fi, last: ST.fi.last ? Math.round((now() - ST.fi.last) / 1000) : null, error: ST.fi.err }, tr: { trains: tr, last: ST.tr.last ? Math.round((now() - ST.tr.last) / 1000) : null, error: ST.tr.err, every: EVERY / 1000 }, uptime: Math.round((now() - ST.started) / 1000) });
+      return send(req, res, { fi: { trains: fi, last: ST.fi.last ? Math.round((now() - ST.fi.last) / 1000) : null, error: ST.fi.err }, tr: { trains: tr, last: ST.tr.last ? Math.round((now() - ST.tr.last) / 1000) : null, error: ST.tr.err, every: EVERY / 1000 }, src: { treinen: { ok: !ST.tr.err && (ST.tr.last ? now() - ST.tr.last < 5 * 60000 : now() - ST.started < 180000), err: ST.tr.err || (ST.tr.last && now() - ST.tr.last >= 5 * 60000 ? 'geen nieuwe gegevens' : null) }, irail: { ok: !SRC.irail.err, err: SRC.irail.err, t: SRC.irail.t }, infrabel: { ok: !SRC.infrabel.err && !Object.values(IB.err || {}).some(Boolean), err: SRC.infrabel.err || (IB.err && Object.values(IB.err).filter(Boolean)[0]) || null } }, uptime: Math.round((now() - ST.started) / 1000) });
     }
     const f = p === '/' ? 'index.html' : p.slice(1);
     if (!FILES.has(f)) { res.writeHead(404); return res.end('Niet gevonden'); }
